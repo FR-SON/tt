@@ -1,0 +1,28 @@
+package cmd
+
+import (
+	"fmt"
+
+	"github.com/spf13/cobra"
+)
+
+func newStartCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "start [PROJECT_NAME]",
+		Short: "Start tracking time for a project",
+		Long:  `Creates a new time entry for the given project and sets the start time as now.`,
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			projectName := args[0]
+
+			err := store.StartEntry(projectName)
+			if err != nil {
+				return err
+			}
+
+			fmt.Printf("Tracking started for project: %s\n", projectName)
+			return nil
+		},
+	}
+	return cmd
+}

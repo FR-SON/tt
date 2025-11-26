@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/olekukonko/tablewriter"
+	"github.com/olekukonko/tablewriter/tw"
 	"github.com/spf13/cobra"
 )
 
@@ -27,8 +28,17 @@ func newStatusCmd() *cobra.Command {
 			}
 
 			table := tablewriter.NewWriter(os.Stdout)
-			table.SetHeader([]string{"Project", "Start Time", "Duration"})
-			table.SetBorder(false)
+			table.Header("Project", "Start Time", "Duration")
+			table.Options(
+				tablewriter.WithRendition(tw.Rendition{
+					Borders: tw.Border{
+						Top:    tw.Off,
+						Bottom: tw.Off,
+						Left:   tw.Off,
+						Right:  tw.Off,
+					},
+				}),
+			)
 
 			// Get the current time once
 			now := time.Now()
@@ -45,11 +55,15 @@ func newStatusCmd() *cobra.Command {
 					startTimeStr,
 					duration.String(),
 				}
-				table.Append(row)
+				if err := table.Append(row); err != nil {
+					return err
+				}
 			}
 
 			// 5. Render the table
-			table.Render()
+			if err := table.Render(); err != nil {
+				return err
+			}
 			return nil
 		},
 	}

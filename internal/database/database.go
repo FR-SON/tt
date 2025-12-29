@@ -27,6 +27,13 @@ func NewStore(dataSourceName string) (*Store, error) {
 	return &Store{db: db}, nil
 }
 
+func (s *Store) Close() error {
+	if s.db != nil {
+		return s.db.Close()
+	}
+	return nil
+}
+
 func (s *Store) Init() error {
 	schema := `
 	CREATE TABLE IF NOT EXISTS projects (
@@ -178,4 +185,106 @@ func (s *Store) GetActiveEntries() ([]model.ActiveEntry, error) {
 	}
 
 	return entries, nil
+}
+
+func (s *Store) GetAllProjects() ([]model.Project, error) {
+	query := `
+		SELECT id, name, weekly_target
+		FROM projects
+		ORDER BY name;
+	`
+
+	rows, err := s.db.Query(query)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query projects: %w", err)
+	}
+	defer rows.Close()
+
+	var projects []model.Project
+
+	for rows.Next() {
+		var project model.Project
+		if err := rows.Scan(&project.ID, &project.Name, &project.WeeklyTarget); err != nil {
+			return nil, fmt.Errorf("failed to scan project: %w", err)
+		}
+		projects = append(projects, project)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating projects: %w", err)
+	}
+
+	return projects, nil
+}
+
+func (s *Store) CountEntriesForProject(name string) (int, error) {
+	projectID, err := s.getProjectByName(name)
+	if err != nil {
+		return 0, err
+	}
+
+	var count int
+	query := "SELECT COUNT(*) FROM time_entries WHERE project_id = ?"
+	err = s.db.QueryRow(query, projectID).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("failed to count entries for project '%s': %w", name, err)
+	}
+	return count, nil
+}
+
+func (s *Store) DeleteProject(name string) error {
+	// Check if project exists
+	_, err := s.getProjectByName(name)
+	if err != nil {
+		return err
+	}
+
+	query := "DELETE FROM projects WHERE name = ?"
+	_, err = s.db.Exec(query, name)
+	if err != nil {
+		return fmt.Errorf("failed to delete project '%s': %w", name, err)
+	}
+	return nil
+}
+
+func (s *Store) UpdateProject(oldName string, newName *string, weeklyTarget *time.Duration) error {
+	// Check if project exists
+	_, err := s.getProjectByName(oldName)
+	if err != nil {
+		return err
+	}
+
+	// Build dynamic update query
+	updates := []string{}
+	args := []interface{}{}
+
+	if newName != nil {
+		updates = append(updates, "name = ?")
+		args = append(args, *newName)
+	}
+
+	if weeklyTarget != nil {
+		updates = append(updates, "weekly_target = ?")
+		args = append(args, *weeklyTarget)
+	}
+
+	if len(updates) == 0 {
+		return fmt.Errorf("no fields to update")
+	}
+
+	// Add WHERE clause parameter
+	args = append(args, oldName)
+
+	query := fmt.Sprintf("UPDATE projects SET %s WHERE name = ?", updates[0])
+
+	if len(updates) > 1 {
+		query = fmt.Sprintf("UPDATE projects SET %s, %s WHERE name = ?", updates[0], updates[1])
+	}
+
+	_, err = s.db.Exec(query, args...)
+	if err != nil {
+		return fmt.Errorf("failed to update project '%s': %w", oldName, err)
+	}
+
+	return nil
 }

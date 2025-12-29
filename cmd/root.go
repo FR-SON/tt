@@ -37,12 +37,13 @@ func init() {
 }
 
 func initDatabase() {
-	cwd, err := os.Getwd()
+	exePath, err := os.Executable()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Failed to get current working directory: %s\n", err)
+		fmt.Fprintf(os.Stderr, "Failed to get executable path: %s\n", err)
 		os.Exit(1)
 	}
-	dbPath := filepath.Join(cwd, ".timetrack.db")
+	exeDir := filepath.Dir(exePath)
+	dbPath := filepath.Join(exeDir, ".timetrack.db")
 	s, err := database.NewStore(dbPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to initialize database: %s\n", err)

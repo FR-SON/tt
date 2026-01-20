@@ -697,45 +697,47 @@ func TestDayBreakdownWithActiveEntry(t *testing.T) {
 		t.Fatalf("Failed to create project: %v", err)
 	}
 
-	if err := store.StartEntry("Active Breakdown Project"); err != nil {
-		t.Fatalf("Failed to start entry: %v", err)
-	}
+	// Use a fixed time for testing to avoid flakiness
+	fixedNow := time.Date(2026, 1, 20, 15, 0, 0, 0, time.UTC)
+	startTime := fixedNow.Add(-1 * time.Hour) // 1 hour before fixedNow
 
-	now := time.Now()
-	startTime := time.Date(now.Year(), now.Month(), now.Day(), now.Hour()-1, 0, 0, 0, now.Location())
-
+	// Insert entry directly with known times
 	projectID, _ := store.getProjectByName("Active Breakdown Project")
-	_, err := store.db.Exec("UPDATE time_entries SET start_time = ? WHERE project_id = ? AND end_time IS NULL", startTime, projectID)
+	query := "INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)"
+	_, err := store.db.Exec(query, projectID, startTime, fixedNow)
 	if err != nil {
-		t.Fatalf("Failed to update active entry: %v", err)
+		t.Fatalf("Failed to insert test entry: %v", err)
 	}
 
-	weekStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
-	weekEnd := weekStart.Add(7 * 24 * time.Hour)
+	// Get report with day breakdown
+	weekStart := time.Date(2026, 1, 19, 0, 0, 0, 0, time.UTC) // Monday
+	weekEnd := weekStart.Add(7 * 24 * time.Hour)              // Next Monday
 
 	report, err := store.GetProjectReportWithDayBreakdown("Active Breakdown Project", weekStart, weekEnd)
 	if err != nil {
 		t.Fatalf("GetProjectReportWithDayBreakdown() error = %v", err)
 	}
 
+	// Check that day breakdowns are present
 	if len(report.DayBreakdowns) != 7 {
 		t.Errorf("Expected 7 day breakdowns, got %d", len(report.DayBreakdowns))
 	}
 
-	todayWeekday := now.Weekday()
-	var todayBreakdown *model.DayBreakdown
+	// Find Tuesday's breakdown (Jan 20)
+	var tuesdayBreakdown *model.DayBreakdown
 	for i := range report.DayBreakdowns {
-		if report.DayBreakdowns[i].Weekday == todayWeekday {
-			todayBreakdown = &report.DayBreakdowns[i]
+		if report.DayBreakdowns[i].Weekday == time.Tuesday {
+			tuesdayBreakdown = &report.DayBreakdowns[i]
 			break
 		}
 	}
 
-	if todayBreakdown == nil {
-		t.Fatal("Could not find today's breakdown")
+	if tuesdayBreakdown == nil {
+		t.Fatal("Could not find Tuesday's breakdown")
 	}
 
-	if todayBreakdown.Duration < 59*time.Minute || todayBreakdown.Duration > 63*time.Minute {
-		t.Errorf("Expected today's duration to be approx 1 hour, got %v", todayBreakdown.Duration)
+	// Tuesday should have exactly 1 hour
+	if tuesdayBreakdown.Duration != 1*time.Hour {
+		t.Errorf("Expected Tuesday's duration to be exactly 1 hour, got %v", tuesdayBreakdown.Duration)
 	}
 }

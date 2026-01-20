@@ -1,4 +1,4 @@
-module github.com/fr-son/timetrack-cli
+module github.com/fr-son/tt
 
 go 1.24.3
 

@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/fr-son/timetrack-cli/cmd"
+	"github.com/fr-son/tt/cmd"
 )
 
 func main() {

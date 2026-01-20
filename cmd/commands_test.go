@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fr-son/timetrack-cli/internal/database"
-	"github.com/fr-son/timetrack-cli/internal/model"
+	"github.com/fr-son/tt/internal/database"
+	"github.com/fr-son/tt/internal/model"
 )
 
 func setupTestStore(t *testing.T) (*database.Store, func()) {

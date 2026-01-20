@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fr-son/timetrack-cli/internal/model"
+	"github.com/fr-son/tt/internal/model"
 	"github.com/olekukonko/tablewriter"
 	"github.com/olekukonko/tablewriter/tw"
 	"github.com/spf13/cobra"

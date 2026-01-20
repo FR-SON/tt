@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fr-son/timetrack-cli/internal/model"
+	"github.com/fr-son/tt/internal/model"
 )
 
 func setupTestDB(t *testing.T) (*Store, func()) {

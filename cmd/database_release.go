@@ -7,8 +7,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/fr-son/timetrack-cli/internal/database"
-	"github.com/fr-son/timetrack-cli/internal/logger"
+	"github.com/fr-son/tt/internal/database"
+	"github.com/fr-son/tt/internal/logger"
 )
 
 func initDatabase() {
@@ -25,7 +25,7 @@ func initDatabase() {
 	}
 
 	dbPath := filepath.Join(configDir, "timetrack.db")
-	logger.Debug("Using release database at: %s", dbPath)
+	logger.Debugf("Using release database at: %s", dbPath)
 
 	s, err := database.NewStore(dbPath)
 	if err != nil {

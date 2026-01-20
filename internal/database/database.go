@@ -9,7 +9,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/fr-son/timetrack-cli/internal/model"
+	"github.com/fr-son/tt/internal/model"
 )
 
 type Store struct {

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/fr-son/timetrack-cli/internal/database"
-	"github.com/fr-son/timetrack-cli/internal/logger"
+	"github.com/fr-son/tt/internal/database"
+	"github.com/fr-son/tt/internal/logger"
 	"github.com/spf13/cobra"
 )
 

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/fr-son/timetrack-cli/internal/database"
+	"github.com/fr-son/timetrack-cli/internal/logger"
 	"github.com/spf13/cobra"
 )
 
@@ -28,7 +29,7 @@ func Execute() {
 }
 
 func init() {
-	fmt.Println("Initializing root command...")
+	logger.Debug("Initializing root command...")
 	cobra.OnInitialize(initDatabase)
 	rootCmd.AddCommand(newProjectCmd())
 	rootCmd.AddCommand(newStartCmd())
@@ -56,6 +57,6 @@ func initDatabase() {
 		os.Exit(1)
 	}
 	store = s
-	fmt.Println("Database initialized successfully.")
+	logger.Debug("Database initialized successfully.")
 
 }

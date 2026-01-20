@@ -282,3 +282,45 @@ func TestCascadeDeleteWithEntries(t *testing.T) {
 		t.Errorf("Expected 0 projects after delete, got %d", len(projects))
 	}
 }
+
+func TestReportCommand(t *testing.T) {
+	testStore, cleanup := setupTestStore(t)
+	defer cleanup()
+
+	// Create project
+	err := testStore.CreateProject(&model.Project{
+		Name:         "Report Project",
+		WeeklyTarget: 40 * time.Hour,
+	})
+	if err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	// Start and stop an entry
+	err = testStore.StartEntry("Report Project")
+	if err != nil {
+		t.Fatalf("Failed to start entry: %v", err)
+	}
+	time.Sleep(10 * time.Millisecond) // Ensure some duration
+	_, err = testStore.StopEntry("Report Project")
+	if err != nil {
+		t.Fatalf("Failed to stop entry: %v", err)
+	}
+
+	// Get report for current week (default)
+	now := time.Now()
+	startOfWeek := now.AddDate(0, 0, -int(now.Weekday())+1)
+	endOfWeek := startOfWeek.AddDate(0, 0, 7)
+
+	report, err := testStore.GetProjectReport("Report Project", startOfWeek, endOfWeek)
+	if err != nil {
+		t.Fatalf("Failed to get report: %v", err)
+	}
+
+	if report.ProjectName != "Report Project" {
+		t.Errorf("Expected project 'Report Project', got '%s'", report.ProjectName)
+	}
+	if report.TrackedDuration == 0 {
+		t.Error("Expected tracked duration > 0")
+	}
+}

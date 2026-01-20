@@ -400,6 +400,152 @@ func TestCascadeDelete(t *testing.T) {
 	}
 }
 
+func TestGetProjectReport(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:         "Report Project",
+		WeeklyTarget: 40 * time.Hour,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	// Helper to insert raw entries
+	insertEntry := func(start, end time.Time) {
+		projectID, _ := store.getProjectByName("Report Project")
+		query := "INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)"
+		_, err := store.db.Exec(query, projectID, start, end)
+		if err != nil {
+			t.Fatalf("Failed to insert entry: %v", err)
+		}
+	}
+
+	now := time.Now()
+	startOfWeek := now.AddDate(0, 0, -int(now.Weekday())+1) // Monday
+	endOfWeek := startOfWeek.AddDate(0, 0, 7)
+
+	// 1. Entry fully inside
+	insertEntry(startOfWeek.Add(1*time.Hour), startOfWeek.Add(2*time.Hour)) // 1 hour
+
+	// 2. Entry overlapping start (starts before, ends inside)
+	// Actually, our query logic is: start_time < end AND (end_time > start OR end_time IS NULL)
+	// And we clamp start and end.
+	// Let's test an entry that starts before the window and ends inside.
+	insertEntry(startOfWeek.Add(-1*time.Hour), startOfWeek.Add(1*time.Hour)) // 1 hour inside
+
+	// 3. Entry overlapping end (starts inside, ends after)
+	insertEntry(endOfWeek.Add(-1*time.Hour), endOfWeek.Add(1*time.Hour)) // 1 hour inside
+
+	// 4. Entry fully outside (before)
+	insertEntry(startOfWeek.Add(-5*time.Hour), startOfWeek.Add(-4*time.Hour))
+
+	// 5. Entry fully outside (after)
+	insertEntry(endOfWeek.Add(4*time.Hour), endOfWeek.Add(5*time.Hour))
+
+	report, err := store.GetProjectReport("Report Project", startOfWeek, endOfWeek)
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+
+	expectedDuration := 3 * time.Hour
+	// Allow for small time differences if any, but here we used fixed times so it should be exact.
+	// However, time.Now() usage in GetProjectReport for active entries might cause issues if we had active entries.
+	// Here we only have completed entries.
+
+	if report.TrackedDuration != expectedDuration {
+		t.Errorf("Expected duration %v, got %v", expectedDuration, report.TrackedDuration)
+	}
+
+	// Check prorated target
+	// Window is 7 days (168 hours). Weekly target is 40h.
+	// Prorated target should be 40h.
+	if report.TargetDuration != 40*time.Hour {
+		t.Errorf("Expected target duration 40h, got %v", report.TargetDuration)
+	}
+
+	// Test prorating for 1 day
+	startDay := now
+	endDay := now.Add(24 * time.Hour)
+	reportDay, err := store.GetProjectReport("Report Project", startDay, endDay)
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+	// 40h / 7 days = 5.71h approx. 5h 42m 51s
+	// expectedTarget := time.Duration(math.Round(40.0 / 7.0 * float64(time.Hour)))
+	// Actually we implemented: weeks := reportDuration.Hours() / (24 * 7); proratedTarget = time.Duration(math.Round(float64(weeklyTarget) * weeks))
+	// 40 * (24/168) = 40 * (1/7) = 5.71428...
+	// 5.71428 * 3600s * 1e9ns = ...
+
+	// Let's check if it's roughly correct (within a minute)
+	if reportDay.TargetDuration < 5*time.Hour || reportDay.TargetDuration > 6*time.Hour {
+		t.Errorf("Expected target duration approx 5.7h, got %v", reportDay.TargetDuration)
+	}
+
+	// Test with active entry
+	// Start an entry 1 hour ago
+	if err := store.StartEntry("Report Project"); err != nil {
+		t.Fatalf("Failed to start entry: %v", err)
+	}
+	// Manually update start time to be 1 hour ago
+	projectID, _ := store.getProjectByName("Report Project")
+	_, err = store.db.Exec("UPDATE time_entries SET start_time = ? WHERE project_id = ? AND end_time IS NULL", now.Add(-1*time.Hour), projectID)
+	if err != nil {
+		t.Fatalf("Failed to update active entry start time: %v", err)
+	}
+
+	// Report window: now-2h to now+2h
+	report, err = store.GetProjectReport("Report Project", now.Add(-2*time.Hour), now.Add(2*time.Hour))
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+
+	// The active entry started 1 hour ago.
+	// The window ends in the future (now+2h).
+	// The active entry duration should be calculated up to now (approx).
+	// Since we can't predict exact 'now' inside the function, we check if it's close to 1 hour.
+	// Actually, the function uses time.Now() for effectiveEnd of active entries.
+	// So it should be around 1 hour.
+
+	// Wait a bit to ensure duration > 0
+	time.Sleep(10 * time.Millisecond)
+
+	// We need to account for the other entries we added earlier?
+	// The window is now-2h to now+2h.
+	// The previous entries were around startOfWeek/endOfWeek.
+	// Unless startOfWeek is close to now, they won't be included.
+	// Let's assume startOfWeek is far enough if we run this on a Monday?
+	// To be safe, let's use a fresh project or ensure the window is isolated.
+	// Let's use a fresh project.
+
+	project2 := &model.Project{
+		Name:         "Active Report Project",
+		WeeklyTarget: 40 * time.Hour,
+	}
+	if err := store.CreateProject(project2); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+	if err := store.StartEntry("Active Report Project"); err != nil {
+		t.Fatalf("Failed to start entry: %v", err)
+	}
+	// Update start time to 1 hour ago
+	pid2, _ := store.getProjectByName("Active Report Project")
+	_, err = store.db.Exec("UPDATE time_entries SET start_time = ? WHERE project_id = ? AND end_time IS NULL", now.Add(-1*time.Hour), pid2)
+	if err != nil {
+		t.Fatalf("Failed to update active entry: %v", err)
+	}
+
+	report2, err := store.GetProjectReport("Active Report Project", now.Add(-2*time.Hour), now.Add(2*time.Hour))
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+
+	if report2.TrackedDuration < 59*time.Minute || report2.TrackedDuration > 61*time.Minute {
+		t.Errorf("Expected approx 1 hour, got %v", report2.TrackedDuration)
+	}
+}
+
 func stringPtr(s string) *string {
 	return &s
 }

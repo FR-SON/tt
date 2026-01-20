@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -287,4 +288,89 @@ func (s *Store) UpdateProject(oldName string, newName *string, weeklyTarget *tim
 	}
 
 	return nil
+}
+
+func (s *Store) GetProjectReport(projectName string, start, end time.Time) (*model.ProjectReport, error) {
+	// Store original start for return value
+	originalStart := start
+
+	var projectID int64
+	var weeklyTarget time.Duration
+
+	// Get project details
+	query := "SELECT id, weekly_target FROM projects WHERE name = ?"
+	err := s.db.QueryRow(query, projectName).Scan(&projectID, &weeklyTarget)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, fmt.Errorf("project '%s' not found", projectName)
+		}
+		return nil, fmt.Errorf("failed to query project by name: %w", err)
+	}
+
+	// Query time entries within range
+	entriesQuery := `
+		SELECT start_time, end_time
+		FROM time_entries
+		WHERE project_id = ?
+		AND start_time < ?
+		AND (end_time > ? OR end_time IS NULL)
+	`
+
+	rows, err := s.db.Query(entriesQuery, projectID, end, start)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query time entries: %w", err)
+	}
+	defer rows.Close()
+
+	var totalDuration time.Duration
+
+	for rows.Next() {
+		var startTime time.Time
+		var endTime *time.Time
+		if err := rows.Scan(&startTime, &endTime); err != nil {
+			return nil, fmt.Errorf("failed to scan time entry: %w", err)
+		}
+
+		// Calculate effective start and end within the window
+		effectiveStart := startTime
+		if effectiveStart.Before(start) {
+			effectiveStart = start
+		}
+
+		effectiveEnd := time.Now()
+		if endTime != nil {
+			effectiveEnd = *endTime
+		}
+
+		if effectiveEnd.After(end) {
+			effectiveEnd = end
+		}
+
+		if effectiveEnd.After(effectiveStart) {
+			totalDuration += effectiveEnd.Sub(effectiveStart)
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating time entries: %w", err)
+	}
+
+	// Calculate prorated target duration
+	var proratedTarget time.Duration
+	if weeklyTarget > 0 {
+		reportDuration := end.Sub(start)
+		// Weekly target is for 7 days (168 hours)
+		// Prorated = (WeeklyTarget / 168h) * ReportDuration
+		// Using float64 for precision
+		weeks := reportDuration.Hours() / (24 * 7)
+		proratedTarget = time.Duration(math.Round(float64(weeklyTarget) * weeks))
+	}
+
+	return &model.ProjectReport{
+		ProjectName:     projectName,
+		PeriodStart:     originalStart,
+		PeriodEnd:       end.Add(-1 * time.Second), // Convert back to inclusive end
+		TargetDuration:  proratedTarget,
+		TrackedDuration: totalDuration,
+	}, nil
 }

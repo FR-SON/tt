@@ -34,6 +34,7 @@ func init() {
 	rootCmd.AddCommand(newStartCmd())
 	rootCmd.AddCommand(newStopCmd())
 	rootCmd.AddCommand(newStatusCmd())
+	rootCmd.AddCommand(newReportCmd())
 }
 
 func initDatabase() {

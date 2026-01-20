@@ -25,6 +25,11 @@ clean:
 	rm -f tt
 	rm -f timetracking
 
+# Clean up built binaries and development database
+full-clean: clean
+	@echo "Removing development database..."
+	rm -f .timetrack.db
+
 # Uninstall binary from GOPATH/bin
 uninstall:
 	rm -f $(shell go env GOPATH)/bin/tt

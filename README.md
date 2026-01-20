@@ -476,3 +476,180 @@ tt project add --name test --target 10
 # Correct
 tt project add --name test --target 10h
 ```
+
+# Release Guide
+
+## Quick Release Steps
+
+1. **Ensure all changes are committed and pushed**
+   ```bash
+   git status
+   git push
+   ```
+
+2. **Create and push a version tag**
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+
+3. **Monitor the workflow**
+   - Go to: https://github.com/fr-son/tt/actions
+   - Watch the "SLSA Go Releaser" workflow
+   - Wait for all builds to complete (~5-10 minutes)
+
+4. **Check the release**
+   - Go to: https://github.com/fr-son/tt/releases
+   - Verify all 6 binaries are uploaded
+   - Verify all 6 provenance files are present
+
+## Version Numbering
+
+Follow [Semantic Versioning](https://semver.org/):
+- `v1.0.0` - Major release (breaking changes)
+- `v1.1.0` - Minor release (new features)
+- `v1.1.1` - Patch release (bug fixes)
+
+## What Gets Built
+
+The SLSA workflow automatically builds:
+- `tt-linux-amd64` + provenance
+- `tt-linux-arm64` + provenance
+- `tt-darwin-amd64` + provenance (macOS Intel)
+- `tt-darwin-arm64` + provenance (macOS Apple Silicon)
+- `tt-windows-amd64` + provenance
+- `tt-windows-arm64` + provenance
+
+Each binary includes embedded version information.
+
+## Manual Workflow Trigger
+
+To trigger a build without creating a release:
+
+1. Go to: https://github.com/fr-son/tt/actions
+2. Select "SLSA Go Releaser"
+3. Click "Run workflow"
+4. Select branch
+5. Click "Run workflow"
+
+This builds artifacts but doesn't create a GitHub release.
+
+## Testing Before Release
+
+```bash
+make dev
+./timetracking version
+make test
+```
+
+## Release Checklist
+
+- [ ] All tests pass (`make test`)
+- [ ] Manual CLI testing completed
+- [ ] All changes committed and pushed
+- [ ] Tag follows semver format (`vX.Y.Z`)
+- [ ] Tag pushed to GitHub
+- [ ] Workflow completed successfully
+- [ ] All binaries present in release
+- [ ] All provenance files present
+
+## Verifying a Release
+
+Users can verify binaries with slsa-verifier:
+
+```bash
+# Download binary and provenance
+curl -LO https://github.com/fr-son/tt/releases/download/v1.0.0/tt-linux-amd64
+curl -LO https://github.com/fr-son/tt/releases/download/v1.0.0/tt-linux-amd64.intoto.jsonl
+
+# Verify
+slsa-verifier verify-artifact \
+  --provenance-path tt-linux-amd64.intoto.jsonl \
+  --source-uri github.com/fr-son/tt \
+  tt-linux-amd64
+```
+
+## Rollback
+
+If a release has issues:
+
+```bash
+git tag -d v1.0.0
+git push origin :refs/tags/v1.0.0
+# Delete the GitHub Release via web UI
+# Then fix issues and re-release
+```
+
+# SLSA Go Releaser Setup
+
+This project uses the [SLSA GitHub Generator](https://github.com/slsa-framework/slsa-github-generator) to build binaries with SLSA Build Level 3 provenance. This provides supply chain security by generating tamper-proof attestations about how the software was built.
+
+## Configuration Files
+
+### `.slsa-goreleaser/` Directory
+
+Contains build configurations for each platform/architecture combination:
+- `linux-amd64.yml`
+- `linux-arm64.yml`
+- `darwin-amd64.yml` (macOS Intel)
+- `darwin-arm64.yml` (macOS Apple Silicon)
+- `windows-amd64.yml`
+- `windows-arm64.yml`
+
+Each config specifies:
+- Build flags: `-trimpath -tags=netgo,release`
+- Environment: `GO111MODULE=on`, `CGO_ENABLED=0`
+- Binary naming: `tt-{os}-{arch}`
+- Version ldflags for embedding build info
+
+### `.github/workflows/slsa-releaser.yml`
+
+The GitHub Actions workflow that:
+1. Generates version information (commit hash, date, version tag, tree state)
+2. Builds binaries for all 6 platform/architecture combinations
+3. Generates SLSA provenance for each binary
+4. Uploads binaries and provenance files to GitHub Releases
+
+## Triggers
+
+The workflow runs when:
+- **Tags are pushed** matching `v*` pattern (e.g., `v1.0.0`, `v2.1.3`)
+- **Manual trigger** via GitHub Actions UI (workflow_dispatch)
+
+## Version Information
+
+The binaries include embedded version information accessible via:
+
+```bash
+./tt version
+```
+
+This displays:
+- **version**: Git tag (or commit hash if no tag)
+- **commit**: Full git commit SHA
+- **built**: Unix timestamp of the commit
+- **tree state**: "clean" or "dirty" (uncommitted changes)
+
+Version variables are defined in `cmd/root.go` and populated at build time by the SLSA builder using ldflags.
+
+## Verifying Provenance
+
+Users can verify the binaries using [slsa-verifier](https://github.com/slsa-framework/slsa-verifier):
+
+```bash
+# Install slsa-verifier
+go install github.com/slsa-framework/slsa-verifier/v2/cli/slsa-verifier@latest
+
+# Verify a binary
+slsa-verifier verify-artifact \
+  --provenance-path tt-linux-amd64.intoto.jsonl \
+  --source-uri github.com/fr-son/tt \
+  tt-linux-amd64
+```
+
+This proves:
+- The binary came from your repository
+- It was built by the official SLSA builder
+- The source code matches the tagged commit
+- The build process was isolated and secure
+- 

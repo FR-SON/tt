@@ -9,6 +9,14 @@ import (
 	"github.com/spf13/cobra"
 )
 
+var (
+	// Version information set by ldflags during build
+	Version    = "dev"
+	Commit     = "none"
+	CommitDate = "unknown"
+	TreeState  = "unknown"
+)
+
 var store *database.Store
 
 var rootCmd = &cobra.Command{
@@ -36,4 +44,18 @@ func init() {
 	rootCmd.AddCommand(newStatusCmd())
 	rootCmd.AddCommand(newReportCmd())
 	rootCmd.AddCommand(newEntryCmd())
+	rootCmd.AddCommand(newVersionCmd())
+}
+
+func newVersionCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "version",
+		Short: "Print version information",
+		Run: func(cmd *cobra.Command, args []string) {
+			fmt.Printf("timetrack version %s\n", Version)
+			fmt.Printf("  commit: %s\n", Commit)
+			fmt.Printf("  built: %s\n", CommitDate)
+			fmt.Printf("  tree state: %s\n", TreeState)
+		},
+	}
 }

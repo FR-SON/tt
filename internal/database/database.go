@@ -426,3 +426,153 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 		DayBreakdowns:   dayBreakdowns,
 	}, nil
 }
+
+func (s *Store) GetLastEntries(limit int, projectName string) ([]model.EntryWithProject, error) {
+	var query string
+	var args []interface{}
+
+	if projectName != "" {
+		query = `
+			SELECT
+				e.id,
+				p.name,
+				e.start_time,
+				e.end_time
+			FROM
+				time_entries e
+			JOIN
+				projects p ON e.project_id = p.id
+			WHERE
+				p.name = ?
+			ORDER BY
+				e.start_time DESC
+			LIMIT ?
+		`
+		args = []interface{}{projectName, limit}
+	} else {
+		query = `
+			SELECT
+				e.id,
+				p.name,
+				e.start_time,
+				e.end_time
+			FROM
+				time_entries e
+			JOIN
+				projects p ON e.project_id = p.id
+			ORDER BY
+				e.start_time DESC
+			LIMIT ?
+		`
+		args = []interface{}{limit}
+	}
+
+	rows, err := s.db.Query(query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query entries: %w", err)
+	}
+	defer rows.Close()
+
+	var entries []model.EntryWithProject
+
+	for rows.Next() {
+		var entry model.EntryWithProject
+		if err := rows.Scan(&entry.ID, &entry.ProjectName, &entry.StartTime, &entry.EndTime); err != nil {
+			return nil, fmt.Errorf("failed to scan entry: %w", err)
+		}
+		entries = append(entries, entry)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating entries: %w", err)
+	}
+
+	return entries, nil
+}
+
+func (s *Store) GetEntryByID(id int64) (*model.TimeEntry, error) {
+	query := "SELECT id, project_id, start_time, end_time FROM time_entries WHERE id = ?"
+
+	entry := &model.TimeEntry{}
+	err := s.db.QueryRow(query, id).Scan(&entry.ID, &entry.ProjectID, &entry.StartTime, &entry.EndTime)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, fmt.Errorf("entry with id %d not found", id)
+		}
+		return nil, fmt.Errorf("failed to query entry: %w", err)
+	}
+
+	return entry, nil
+}
+
+func (s *Store) DeleteEntry(id int64) error {
+	result, err := s.db.Exec("DELETE FROM time_entries WHERE id = ?", id)
+	if err != nil {
+		return fmt.Errorf("failed to delete entry: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("failed to check deletion result: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return fmt.Errorf("entry with id %d not found", id)
+	}
+
+	return nil
+}
+
+func (s *Store) UpdateEntryTimes(id int64, startTime *time.Time, endTime *time.Time) error {
+	if startTime == nil && endTime == nil {
+		return fmt.Errorf("at least one of start_time or end_time must be provided")
+	}
+
+	entry, err := s.GetEntryByID(id)
+	if err != nil {
+		return err
+	}
+
+	newStart := entry.StartTime
+	if startTime != nil {
+		newStart = *startTime
+	}
+
+	var newEnd *time.Time
+	if endTime != nil {
+		newEnd = endTime
+	} else {
+		newEnd = entry.EndTime
+	}
+
+	if newEnd != nil && newStart.After(*newEnd) {
+		return fmt.Errorf("start_time must be before end_time")
+	}
+
+	updates := []string{}
+	args := []interface{}{}
+
+	if startTime != nil {
+		updates = append(updates, "start_time = ?")
+		args = append(args, *startTime)
+	}
+
+	if endTime != nil {
+		updates = append(updates, "end_time = ?")
+		args = append(args, *endTime)
+	}
+
+	args = append(args, id)
+
+	query := fmt.Sprintf("UPDATE time_entries SET %s WHERE id = ?", updates[0])
+	if len(updates) > 1 {
+		query = fmt.Sprintf("UPDATE time_entries SET %s, %s WHERE id = ?", updates[0], updates[1])
+	}
+
+	_, err = s.db.Exec(query, args...)
+	if err != nil {
+		return fmt.Errorf("failed to update entry: %w", err)
+	}
+
+	return nil
+}

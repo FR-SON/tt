@@ -1,0 +1,212 @@
+package cmd
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/olekukonko/tablewriter"
+	"github.com/spf13/cobra"
+)
+
+func newEntryCmd() *cobra.Command {
+	entryCmd := &cobra.Command{
+		Use:   "entry",
+		Short: "Manage time entries",
+		Long:  `List, edit, and delete time tracking entries.`,
+	}
+
+	entryCmd.AddCommand(newEntryListCmd())
+	entryCmd.AddCommand(newEntryDeleteCmd())
+	entryCmd.AddCommand(newEntryEditCmd())
+
+	return entryCmd
+}
+
+func newEntryListCmd() *cobra.Command {
+	var limit int
+	var projectName string
+
+	cmd := &cobra.Command{
+		Use:   "list",
+		Short: "List recent time entries",
+		Long:  `Display the most recent time entries with ID, project, date, and duration.`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			entries, err := store.GetLastEntries(limit, projectName)
+			if err != nil {
+				return err
+			}
+
+			if len(entries) == 0 {
+				fmt.Println("No entries found.")
+				return nil
+			}
+
+			table := tablewriter.NewWriter(os.Stdout)
+			table.Header("ID", "Project", "Day", "Date", "Start", "End", "Duration")
+
+			for _, entry := range entries {
+				weekday := entry.StartTime.Weekday().String()[:3]
+				date := entry.StartTime.Format("2006-01-02")
+				startTime := entry.StartTime.Format("15:04")
+
+				var endTime string
+				var duration string
+
+				if entry.EndTime != nil {
+					endTime = entry.EndTime.Format("15:04")
+					dur := entry.EndTime.Sub(entry.StartTime)
+					hours := int(dur.Hours())
+					minutes := int(dur.Minutes()) % 60
+					duration = fmt.Sprintf("%dh%dm", hours, minutes)
+				} else {
+					endTime = "active"
+					duration = "-"
+				}
+
+				table.Append([]string{
+					fmt.Sprintf("%d", entry.ID),
+					entry.ProjectName,
+					weekday,
+					date,
+					startTime,
+					endTime,
+					duration,
+				})
+			}
+
+			table.Render()
+			return nil
+		},
+	}
+
+	cmd.Flags().IntVarP(&limit, "limit", "l", 10, "Number of entries to display")
+	cmd.Flags().StringVarP(&projectName, "project", "p", "", "Filter entries by project name")
+
+	return cmd
+}
+
+func newEntryDeleteCmd() *cobra.Command {
+	var entryID int64
+
+	cmd := &cobra.Command{
+		Use:   "delete",
+		Short: "Delete a time entry",
+		Long:  `Delete a time entry by its ID. Requires confirmation.`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if entryID == 0 {
+				return fmt.Errorf("--id flag is required")
+			}
+
+			entry, err := store.GetEntryByID(entryID)
+			if err != nil {
+				return err
+			}
+
+			fmt.Printf("Delete entry %d? (start: %s", entryID, entry.StartTime.Format("2006-01-02 15:04"))
+			if entry.EndTime != nil {
+				fmt.Printf(", end: %s", entry.EndTime.Format("2006-01-02 15:04"))
+			} else {
+				fmt.Print(", active")
+			}
+			fmt.Print(") [y/N]: ")
+
+			reader := bufio.NewReader(os.Stdin)
+			response, err := reader.ReadString('\n')
+			if err != nil {
+				return fmt.Errorf("failed to read confirmation: %w", err)
+			}
+
+			response = strings.TrimSpace(strings.ToLower(response))
+			if response != "y" && response != "yes" {
+				fmt.Println("Deletion cancelled.")
+				return nil
+			}
+
+			if err := store.DeleteEntry(entryID); err != nil {
+				return err
+			}
+
+			fmt.Printf("Entry %d deleted successfully.\n", entryID)
+			return nil
+		},
+	}
+
+	cmd.Flags().Int64Var(&entryID, "id", 0, "ID of the entry to delete")
+	cmd.MarkFlagRequired("id")
+
+	return cmd
+}
+
+func newEntryEditCmd() *cobra.Command {
+	var entryID int64
+	var startTimeStr string
+	var endTimeStr string
+
+	cmd := &cobra.Command{
+		Use:   "edit",
+		Short: "Edit a time entry",
+		Long:  `Edit the start or end time of a time entry. At least one of --start or --end must be provided.`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if entryID == 0 {
+				return fmt.Errorf("--id flag is required")
+			}
+
+			if startTimeStr == "" && endTimeStr == "" {
+				return fmt.Errorf("at least one of --start or --end must be provided")
+			}
+
+			var startTime *time.Time
+			var endTime *time.Time
+
+			if startTimeStr != "" {
+				parsed, err := parseTimeString(startTimeStr)
+				if err != nil {
+					return fmt.Errorf("invalid start time: %w", err)
+				}
+				startTime = &parsed
+			}
+
+			if endTimeStr != "" {
+				parsed, err := parseTimeString(endTimeStr)
+				if err != nil {
+					return fmt.Errorf("invalid end time: %w", err)
+				}
+				endTime = &parsed
+			}
+
+			if err := store.UpdateEntryTimes(entryID, startTime, endTime); err != nil {
+				return err
+			}
+
+			fmt.Printf("Entry %d updated successfully.\n", entryID)
+			return nil
+		},
+	}
+
+	cmd.Flags().Int64Var(&entryID, "id", 0, "ID of the entry to edit")
+	cmd.Flags().StringVar(&startTimeStr, "start", "", "New start time (format: '2006-01-02 15:04' or '2006-01-02T15:04:05')")
+	cmd.Flags().StringVar(&endTimeStr, "end", "", "New end time (format: '2006-01-02 15:04' or '2006-01-02T15:04:05')")
+	cmd.MarkFlagRequired("id")
+
+	return cmd
+}
+
+func parseTimeString(timeStr string) (time.Time, error) {
+	layouts := []string{
+		"2006-01-02 15:04",
+		"2006-01-02T15:04:05",
+		"2006-01-02 15:04:05",
+	}
+
+	for _, layout := range layouts {
+		t, err := time.ParseInLocation(layout, timeStr, time.Local)
+		if err == nil {
+			return t, nil
+		}
+	}
+
+	return time.Time{}, fmt.Errorf("unable to parse time '%s'. Use format '2006-01-02 15:04' or '2006-01-02T15:04:05'", timeStr)
+}

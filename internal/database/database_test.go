@@ -741,3 +741,379 @@ func TestDayBreakdownWithActiveEntry(t *testing.T) {
 		t.Errorf("Expected Tuesday's duration to be exactly 1 hour, got %v", tuesdayBreakdown.Duration)
 	}
 }
+
+func TestGetLastEntries(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project1 := &model.Project{
+		Name:         "Project 1",
+		WeeklyTarget: 10 * time.Hour,
+	}
+	project2 := &model.Project{
+		Name:         "Project 2",
+		WeeklyTarget: 20 * time.Hour,
+	}
+
+	if err := store.CreateProject(project1); err != nil {
+		t.Fatalf("Failed to create project 1: %v", err)
+	}
+	if err := store.CreateProject(project2); err != nil {
+		t.Fatalf("Failed to create project 2: %v", err)
+	}
+
+	fixedNow := time.Date(2024, 1, 20, 15, 0, 0, 0, time.UTC)
+
+	entries := []struct {
+		project   string
+		startTime time.Time
+		endTime   *time.Time
+	}{
+		{
+			project:   "Project 1",
+			startTime: fixedNow.Add(-3 * time.Hour),
+			endTime:   timePtr(fixedNow.Add(-2 * time.Hour)),
+		},
+		{
+			project:   "Project 2",
+			startTime: fixedNow.Add(-2 * time.Hour),
+			endTime:   timePtr(fixedNow.Add(-1 * time.Hour)),
+		},
+		{
+			project:   "Project 1",
+			startTime: fixedNow.Add(-1 * time.Hour),
+			endTime:   nil,
+		},
+	}
+
+	for _, e := range entries {
+		projectID, _ := store.getProjectByName(e.project)
+		query := "INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)"
+		_, err := store.db.Exec(query, projectID, e.startTime, e.endTime)
+		if err != nil {
+			t.Fatalf("Failed to insert test entry: %v", err)
+		}
+	}
+
+	tests := []struct {
+		name          string
+		limit         int
+		projectName   string
+		expectedCount int
+	}{
+		{
+			name:          "get last 2 entries all projects",
+			limit:         2,
+			projectName:   "",
+			expectedCount: 2,
+		},
+		{
+			name:          "get all entries all projects",
+			limit:         10,
+			projectName:   "",
+			expectedCount: 3,
+		},
+		{
+			name:          "get last 1 entry all projects",
+			limit:         1,
+			projectName:   "",
+			expectedCount: 1,
+		},
+		{
+			name:          "get entries for Project 1 only",
+			limit:         10,
+			projectName:   "Project 1",
+			expectedCount: 2,
+		},
+		{
+			name:          "get entries for Project 2 only",
+			limit:         10,
+			projectName:   "Project 2",
+			expectedCount: 1,
+		},
+		{
+			name:          "get limited entries for Project 1",
+			limit:         1,
+			projectName:   "Project 1",
+			expectedCount: 1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			results, err := store.GetLastEntries(tt.limit, tt.projectName)
+			if err != nil {
+				t.Fatalf("GetLastEntries failed: %v", err)
+			}
+
+			if len(results) != tt.expectedCount {
+				t.Errorf("Expected %d entries, got %d", tt.expectedCount, len(results))
+			}
+
+			if tt.projectName != "" {
+				for _, result := range results {
+					if result.ProjectName != tt.projectName {
+						t.Errorf("Expected all entries to be for project '%s', got entry for '%s'", tt.projectName, result.ProjectName)
+					}
+				}
+			}
+
+			if len(results) > 0 {
+				for i := 0; i < len(results)-1; i++ {
+					if results[i].StartTime.Before(results[i+1].StartTime) {
+						t.Errorf("Entries not in DESC order: entry %d start time %v is before entry %d start time %v",
+							i, results[i].StartTime, i+1, results[i+1].StartTime)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestGetEntryByID(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:         "Test Project",
+		WeeklyTarget: 10 * time.Hour,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	projectID, _ := store.getProjectByName("Test Project")
+	fixedNow := time.Date(2024, 1, 20, 15, 0, 0, 0, time.UTC)
+	startTime := fixedNow.Add(-1 * time.Hour)
+	endTime := fixedNow
+
+	result, err := store.db.Exec("INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)",
+		projectID, startTime, endTime)
+	if err != nil {
+		t.Fatalf("Failed to insert test entry: %v", err)
+	}
+
+	entryID, _ := result.LastInsertId()
+
+	tests := []struct {
+		name    string
+		id      int64
+		wantErr bool
+	}{
+		{
+			name:    "get existing entry",
+			id:      entryID,
+			wantErr: false,
+		},
+		{
+			name:    "get non-existing entry",
+			id:      99999,
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entry, err := store.GetEntryByID(tt.id)
+
+			if tt.wantErr {
+				if err == nil {
+					t.Error("Expected error, got nil")
+				}
+			} else {
+				if err != nil {
+					t.Fatalf("GetEntryByID failed: %v", err)
+				}
+				if entry.ID != entryID {
+					t.Errorf("Expected entry ID %d, got %d", entryID, entry.ID)
+				}
+				if entry.ProjectID != projectID {
+					t.Errorf("Expected project ID %d, got %d", projectID, entry.ProjectID)
+				}
+			}
+		})
+	}
+}
+
+func TestDeleteEntry(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:         "Test Project",
+		WeeklyTarget: 10 * time.Hour,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	projectID, _ := store.getProjectByName("Test Project")
+	fixedNow := time.Date(2024, 1, 20, 15, 0, 0, 0, time.UTC)
+	startTime := fixedNow.Add(-1 * time.Hour)
+	endTime := fixedNow
+
+	result, err := store.db.Exec("INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)",
+		projectID, startTime, endTime)
+	if err != nil {
+		t.Fatalf("Failed to insert test entry: %v", err)
+	}
+
+	entryID, _ := result.LastInsertId()
+
+	tests := []struct {
+		name    string
+		id      int64
+		wantErr bool
+	}{
+		{
+			name:    "delete existing entry",
+			id:      entryID,
+			wantErr: false,
+		},
+		{
+			name:    "delete non-existing entry",
+			id:      99999,
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := store.DeleteEntry(tt.id)
+
+			if tt.wantErr {
+				if err == nil {
+					t.Error("Expected error, got nil")
+				}
+			} else {
+				if err != nil {
+					t.Fatalf("DeleteEntry failed: %v", err)
+				}
+
+				_, err := store.GetEntryByID(tt.id)
+				if err == nil {
+					t.Error("Entry should have been deleted but still exists")
+				}
+			}
+		})
+	}
+}
+
+func TestUpdateEntryTimes(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:         "Test Project",
+		WeeklyTarget: 10 * time.Hour,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	projectID, _ := store.getProjectByName("Test Project")
+	fixedNow := time.Date(2024, 1, 20, 15, 0, 0, 0, time.UTC)
+	startTime := fixedNow.Add(-2 * time.Hour)
+	endTime := fixedNow
+
+	tests := []struct {
+		name      string
+		startTime *time.Time
+		endTime   *time.Time
+		wantErr   bool
+		errMsg    string
+	}{
+		{
+			name:      "update start time only",
+			startTime: timePtr(fixedNow.Add(-3 * time.Hour)),
+			endTime:   nil,
+			wantErr:   false,
+		},
+		{
+			name:      "update end time only",
+			startTime: nil,
+			endTime:   timePtr(fixedNow.Add(1 * time.Hour)),
+			wantErr:   false,
+		},
+		{
+			name:      "update both times",
+			startTime: timePtr(fixedNow.Add(-4 * time.Hour)),
+			endTime:   timePtr(fixedNow.Add(-1 * time.Hour)),
+			wantErr:   false,
+		},
+		{
+			name:      "neither time provided",
+			startTime: nil,
+			endTime:   nil,
+			wantErr:   true,
+			errMsg:    "at least one of start_time or end_time must be provided",
+		},
+		{
+			name:      "start after end",
+			startTime: timePtr(fixedNow.Add(2 * time.Hour)),
+			endTime:   timePtr(fixedNow.Add(1 * time.Hour)),
+			wantErr:   true,
+			errMsg:    "start_time must be before end_time",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := store.db.Exec("INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)",
+				projectID, startTime, endTime)
+			if err != nil {
+				t.Fatalf("Failed to insert test entry: %v", err)
+			}
+
+			entryID, _ := result.LastInsertId()
+
+			err = store.UpdateEntryTimes(entryID, tt.startTime, tt.endTime)
+
+			if tt.wantErr {
+				if err == nil {
+					t.Error("Expected error, got nil")
+				} else if tt.errMsg != "" && !contains(err.Error(), tt.errMsg) {
+					t.Errorf("Expected error containing '%s', got '%s'", tt.errMsg, err.Error())
+				}
+			} else {
+				if err != nil {
+					t.Fatalf("UpdateEntryTimes failed: %v", err)
+				}
+
+				updated, err := store.GetEntryByID(entryID)
+				if err != nil {
+					t.Fatalf("Failed to retrieve updated entry: %v", err)
+				}
+
+				if tt.startTime != nil && !updated.StartTime.Equal(*tt.startTime) {
+					t.Errorf("Expected start time %v, got %v", *tt.startTime, updated.StartTime)
+				}
+
+				if tt.endTime != nil {
+					if updated.EndTime == nil {
+						t.Error("Expected end time to be set, got nil")
+					} else if !updated.EndTime.Equal(*tt.endTime) {
+						t.Errorf("Expected end time %v, got %v", *tt.endTime, *updated.EndTime)
+					}
+				}
+			}
+		})
+	}
+}
+
+func timePtr(t time.Time) *time.Time {
+	return &t
+}
+
+func contains(s, substr string) bool {
+	return len(s) >= len(substr) && (s == substr || len(s) > len(substr) && containsSubstring(s, substr))
+}
+
+func containsSubstring(s, substr string) bool {
+	for i := 0; i <= len(s)-len(substr); i++ {
+		if s[i:i+len(substr)] == substr {
+			return true
+		}
+	}
+	return false
+}

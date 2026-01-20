@@ -14,3 +14,10 @@ type ActiveEntry struct {
 	ProjectName string
 	StartTime   time.Time
 }
+
+type EntryWithProject struct {
+	ID          int64
+	ProjectName string
+	StartTime   time.Time
+	EndTime     *time.Time
+}

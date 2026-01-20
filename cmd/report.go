@@ -5,6 +5,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/fr-son/timetrack-cli/internal/model"
 	"github.com/olekukonko/tablewriter"
 	"github.com/spf13/cobra"
 )
@@ -141,7 +142,14 @@ func newReportCmd() *cobra.Command {
 			for i, period := range periods {
 				queryEnd := period.end.Add(1 * time.Second)
 
-				report, err := store.GetProjectReport(projectName, period.start, queryEnd)
+				var report *model.ProjectReport
+				var err error
+
+				if weekly {
+					report, err = store.GetProjectReportWithDayBreakdown(projectName, period.start, queryEnd)
+				} else {
+					report, err = store.GetProjectReport(projectName, period.start, queryEnd)
+				}
 				if err != nil {
 					return err
 				}
@@ -177,6 +185,24 @@ func newReportCmd() *cobra.Command {
 				}
 
 				table.Render()
+
+				if weekly && len(report.DayBreakdowns) > 0 {
+					fmt.Println()
+					fmt.Println("Day Breakdown:")
+
+					dayTable := tablewriter.NewWriter(os.Stdout)
+					dayTable.Header("Day", "Duration")
+
+					for _, dayBreakdown := range report.DayBreakdowns {
+						dayName := dayBreakdown.Weekday.String()
+						durationStr := formatDuration(dayBreakdown.Duration)
+						if err := dayTable.Append([]string{dayName, durationStr}); err != nil {
+							return err
+						}
+					}
+
+					dayTable.Render()
+				}
 
 				if i < len(periods)-1 {
 					fmt.Println()

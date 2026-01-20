@@ -553,3 +553,189 @@ func stringPtr(s string) *string {
 func durationPtr(d time.Duration) *time.Duration {
 	return &d
 }
+
+func TestGetProjectReportWithDayBreakdown(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:         "Day Breakdown Project",
+		WeeklyTarget: 40 * time.Hour,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	insertEntry := func(start, end time.Time) {
+		projectID, _ := store.getProjectByName("Day Breakdown Project")
+		query := "INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)"
+		_, err := store.db.Exec(query, projectID, start, end)
+		if err != nil {
+			t.Fatalf("Failed to insert entry: %v", err)
+		}
+	}
+
+	loc := time.UTC
+	monday := time.Date(2026, 1, 19, 0, 0, 0, 0, loc)
+	tuesday := time.Date(2026, 1, 20, 0, 0, 0, 0, loc)
+	wednesday := time.Date(2026, 1, 21, 0, 0, 0, 0, loc)
+	thursday := time.Date(2026, 1, 22, 0, 0, 0, 0, loc)
+	friday := time.Date(2026, 1, 23, 0, 0, 0, 0, loc)
+	saturday := time.Date(2026, 1, 24, 0, 0, 0, 0, loc)
+	sunday := time.Date(2026, 1, 25, 23, 59, 59, 0, loc)
+
+	insertEntry(monday.Add(9*time.Hour), monday.Add(12*time.Hour+30*time.Minute))
+	insertEntry(tuesday.Add(9*time.Hour), tuesday.Add(12*time.Hour+30*time.Minute))
+	insertEntry(tuesday.Add(14*time.Hour), tuesday.Add(17*time.Hour))
+	insertEntry(wednesday.Add(10*time.Hour), wednesday.Add(13*time.Hour))
+	insertEntry(thursday.Add(9*time.Hour+30*time.Minute), thursday.Add(11*time.Hour+45*time.Minute))
+	insertEntry(friday.Add(22*time.Hour), saturday.Add(2*time.Hour))
+
+	report, err := store.GetProjectReportWithDayBreakdown("Day Breakdown Project", monday, sunday.Add(1*time.Second))
+	if err != nil {
+		t.Fatalf("GetProjectReportWithDayBreakdown() error = %v", err)
+	}
+
+	if len(report.DayBreakdowns) != 7 {
+		t.Errorf("Expected 7 day breakdowns, got %d", len(report.DayBreakdowns))
+	}
+
+	expectedOrder := []time.Weekday{
+		time.Monday,
+		time.Tuesday,
+		time.Wednesday,
+		time.Thursday,
+		time.Friday,
+		time.Saturday,
+		time.Sunday,
+	}
+
+	for i, breakdown := range report.DayBreakdowns {
+		if breakdown.Weekday != expectedOrder[i] {
+			t.Errorf("Expected weekday at index %d to be %v, got %v", i, expectedOrder[i], breakdown.Weekday)
+		}
+	}
+
+	expectedDurations := map[time.Weekday]time.Duration{
+		time.Monday:    3*time.Hour + 30*time.Minute,
+		time.Tuesday:   6*time.Hour + 30*time.Minute,
+		time.Wednesday: 3 * time.Hour,
+		time.Thursday:  2*time.Hour + 15*time.Minute,
+		time.Friday:    2 * time.Hour, // 22:00 to 23:59:59
+		time.Saturday:  2 * time.Hour, // 00:00 to 02:00
+		time.Sunday:    0,
+	}
+
+	for _, breakdown := range report.DayBreakdowns {
+		expected := expectedDurations[breakdown.Weekday]
+		diff := breakdown.Duration - expected
+		if diff < -time.Minute || diff > time.Minute {
+			t.Errorf("Day %v: expected duration %v, got %v (diff: %v)",
+				breakdown.Weekday, expected, breakdown.Duration, diff)
+		}
+	}
+
+	expectedTotal := 3*time.Hour + 30*time.Minute +
+		6*time.Hour + 30*time.Minute +
+		3*time.Hour +
+		2*time.Hour + 15*time.Minute +
+		4*time.Hour
+
+	if report.TrackedDuration != expectedTotal {
+		t.Errorf("Expected total duration %v, got %v", expectedTotal, report.TrackedDuration)
+	}
+}
+
+func TestGetProjectReportWithoutDayBreakdown(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:         "No Breakdown Project",
+		WeeklyTarget: 40 * time.Hour,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	insertEntry := func(start, end time.Time) {
+		projectID, _ := store.getProjectByName("No Breakdown Project")
+		query := "INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)"
+		_, err := store.db.Exec(query, projectID, start, end)
+		if err != nil {
+			t.Fatalf("Failed to insert entry: %v", err)
+		}
+	}
+
+	loc := time.UTC
+	monday := time.Date(2026, 1, 19, 9, 0, 0, 0, loc)
+	insertEntry(monday, monday.Add(2*time.Hour))
+
+	report, err := store.GetProjectReport("No Breakdown Project", monday, monday.Add(24*time.Hour))
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+
+	if len(report.DayBreakdowns) > 0 {
+		t.Errorf("Expected no day breakdowns, got %d", len(report.DayBreakdowns))
+	}
+
+	if report.TrackedDuration != 2*time.Hour {
+		t.Errorf("Expected duration 2h, got %v", report.TrackedDuration)
+	}
+}
+
+func TestDayBreakdownWithActiveEntry(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:         "Active Breakdown Project",
+		WeeklyTarget: 40 * time.Hour,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	if err := store.StartEntry("Active Breakdown Project"); err != nil {
+		t.Fatalf("Failed to start entry: %v", err)
+	}
+
+	now := time.Now()
+	startTime := time.Date(now.Year(), now.Month(), now.Day(), now.Hour()-1, 0, 0, 0, now.Location())
+
+	projectID, _ := store.getProjectByName("Active Breakdown Project")
+	_, err := store.db.Exec("UPDATE time_entries SET start_time = ? WHERE project_id = ? AND end_time IS NULL", startTime, projectID)
+	if err != nil {
+		t.Fatalf("Failed to update active entry: %v", err)
+	}
+
+	weekStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	weekEnd := weekStart.Add(7 * 24 * time.Hour)
+
+	report, err := store.GetProjectReportWithDayBreakdown("Active Breakdown Project", weekStart, weekEnd)
+	if err != nil {
+		t.Fatalf("GetProjectReportWithDayBreakdown() error = %v", err)
+	}
+
+	if len(report.DayBreakdowns) != 7 {
+		t.Errorf("Expected 7 day breakdowns, got %d", len(report.DayBreakdowns))
+	}
+
+	todayWeekday := now.Weekday()
+	var todayBreakdown *model.DayBreakdown
+	for i := range report.DayBreakdowns {
+		if report.DayBreakdowns[i].Weekday == todayWeekday {
+			todayBreakdown = &report.DayBreakdowns[i]
+			break
+		}
+	}
+
+	if todayBreakdown == nil {
+		t.Fatal("Could not find today's breakdown")
+	}
+
+	if todayBreakdown.Duration < 59*time.Minute || todayBreakdown.Duration > 63*time.Minute {
+		t.Errorf("Expected today's duration to be approx 1 hour, got %v", todayBreakdown.Duration)
+	}
+}

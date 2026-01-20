@@ -291,7 +291,14 @@ func (s *Store) UpdateProject(oldName string, newName *string, weeklyTarget *tim
 }
 
 func (s *Store) GetProjectReport(projectName string, start, end time.Time) (*model.ProjectReport, error) {
-	// Store original start for return value
+	return s.getProjectReport(projectName, start, end, false)
+}
+
+func (s *Store) GetProjectReportWithDayBreakdown(projectName string, start, end time.Time) (*model.ProjectReport, error) {
+	return s.getProjectReport(projectName, start, end, true)
+}
+
+func (s *Store) getProjectReport(projectName string, start, end time.Time, includeDayBreakdown bool) (*model.ProjectReport, error) {
 	originalStart := start
 
 	var projectID int64
@@ -323,6 +330,7 @@ func (s *Store) GetProjectReport(projectName string, start, end time.Time) (*mod
 	defer rows.Close()
 
 	var totalDuration time.Duration
+	dayDurations := make(map[time.Weekday]time.Duration)
 
 	for rows.Next() {
 		var startTime time.Time
@@ -347,7 +355,30 @@ func (s *Store) GetProjectReport(projectName string, start, end time.Time) (*mod
 		}
 
 		if effectiveEnd.After(effectiveStart) {
-			totalDuration += effectiveEnd.Sub(effectiveStart)
+			duration := effectiveEnd.Sub(effectiveStart)
+			totalDuration += duration
+
+			if includeDayBreakdown {
+				currentStart := effectiveStart
+				for currentStart.Before(effectiveEnd) {
+					dayEnd := time.Date(currentStart.Year(), currentStart.Month(), currentStart.Day(), 23, 59, 59, 999999999, currentStart.Location())
+
+					var segmentEnd time.Time
+					if effectiveEnd.Before(dayEnd) || effectiveEnd.Equal(dayEnd) {
+						segmentEnd = effectiveEnd
+					} else {
+						segmentEnd = dayEnd
+					}
+
+					segmentDuration := segmentEnd.Sub(currentStart)
+					if segmentDuration > 0 {
+						weekday := currentStart.Weekday()
+						dayDurations[weekday] += segmentDuration
+					}
+
+					currentStart = time.Date(currentStart.Year(), currentStart.Month(), currentStart.Day()+1, 0, 0, 0, 0, currentStart.Location())
+				}
+			}
 		}
 	}
 
@@ -366,11 +397,32 @@ func (s *Store) GetProjectReport(projectName string, start, end time.Time) (*mod
 		proratedTarget = time.Duration(math.Round(float64(weeklyTarget) * weeks))
 	}
 
+	var dayBreakdowns []model.DayBreakdown
+	if includeDayBreakdown {
+		weekdayOrder := []time.Weekday{
+			time.Monday,
+			time.Tuesday,
+			time.Wednesday,
+			time.Thursday,
+			time.Friday,
+			time.Saturday,
+			time.Sunday,
+		}
+
+		for _, weekday := range weekdayOrder {
+			dayBreakdowns = append(dayBreakdowns, model.DayBreakdown{
+				Weekday:  weekday,
+				Duration: dayDurations[weekday],
+			})
+		}
+	}
+
 	return &model.ProjectReport{
 		ProjectName:     projectName,
 		PeriodStart:     originalStart,
 		PeriodEnd:       end.Add(-1 * time.Second), // Convert back to inclusive end
 		TargetDuration:  proratedTarget,
 		TrackedDuration: totalDuration,
+		DayBreakdowns:   dayBreakdowns,
 	}, nil
 }

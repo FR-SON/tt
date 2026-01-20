@@ -1,0 +1,15 @@
+version: 1
+env:
+  - GO111MODULE=on
+  - CGO_ENABLED=0
+flags:
+  - -trimpath
+  - -tags=netgo,release
+goos: linux
+goarch: amd64
+binary: tt-{{ .Os }}-{{ .Arch }}
+ldflags:
+  - "-X github.com/fr-son/tt/cmd.Version={{ .Env.VERSION }}"
+  - "-X github.com/fr-son/tt/cmd.Commit={{ .Env.COMMIT }}"
+  - "-X github.com/fr-son/tt/cmd.CommitDate={{ .Env.COMMIT_DATE }}"
+  - "-X github.com/fr-son/tt/cmd.TreeState={{ .Env.TREE_STATE }}"

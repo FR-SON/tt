@@ -66,9 +66,8 @@ func splitIntoPeriods(start, end time.Time, monthly bool) []struct{ start, end t
 			current = time.Date(current.Year(), current.Month(), 1, 0, 0, 0, 0, current.Location()).AddDate(0, 1, 0)
 		} else {
 			// Move to next Monday (beginning of next week)
-			_, currentWeekEnd := getWeekBounds(current)
-			// Add 1 day to get to the next Monday
-			current = currentWeekEnd.Add(24 * time.Hour).Truncate(24 * time.Hour)
+			currentWeekStart, _ := getWeekBounds(current)
+			current = currentWeekStart.AddDate(0, 0, 7)
 		}
 	}
 

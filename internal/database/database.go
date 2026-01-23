@@ -376,7 +376,7 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 						dayDurations[weekday] += segmentDuration
 					}
 
-					currentStart = time.Date(currentStart.Year(), currentStart.Month(), currentStart.Day()+1, 0, 0, 0, 0, currentStart.Location())
+					currentStart = time.Date(currentStart.Year(), currentStart.Month(), currentStart.Day(), 0, 0, 0, 0, currentStart.Location()).AddDate(0, 0, 1)
 				}
 			}
 		}

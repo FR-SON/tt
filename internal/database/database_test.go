@@ -1117,3 +1117,427 @@ func containsSubstring(s, substr string) bool {
 	}
 	return false
 }
+
+// Edge Case Tests
+
+func TestLeapYearHandling(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:         "Leap Year Project",
+		WeeklyTarget: 40 * time.Hour,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	insertEntry := func(start, end time.Time) {
+		projectID, _ := store.getProjectByName("Leap Year Project")
+		query := "INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)"
+		_, err := store.db.Exec(query, projectID, start, end)
+		if err != nil {
+			t.Fatalf("Failed to insert entry: %v", err)
+		}
+	}
+
+	// 2024 is a leap year
+	loc := time.UTC
+
+	// Entry spanning Feb 28 -> Feb 29
+	feb28Start := time.Date(2024, 2, 28, 20, 0, 0, 0, loc)
+	feb29End := time.Date(2024, 2, 29, 4, 0, 0, 0, loc)
+	insertEntry(feb28Start, feb29End)
+
+	// Entry spanning Feb 29 -> Mar 1
+	feb29Start := time.Date(2024, 2, 29, 20, 0, 0, 0, loc)
+	mar1End := time.Date(2024, 3, 1, 4, 0, 0, 0, loc)
+	insertEntry(feb29Start, mar1End)
+
+	// Entry fully on Feb 29
+	feb29OnlyStart := time.Date(2024, 2, 29, 10, 0, 0, 0, loc)
+	feb29OnlyEnd := time.Date(2024, 2, 29, 14, 0, 0, 0, loc)
+	insertEntry(feb29OnlyStart, feb29OnlyEnd)
+
+	// Test report for the entire month of February 2024
+	febStart := time.Date(2024, 2, 1, 0, 0, 0, 0, loc)
+	marStart := time.Date(2024, 3, 1, 0, 0, 0, 0, loc)
+
+	report, err := store.GetProjectReportWithDayBreakdown("Leap Year Project", febStart, marStart)
+	if err != nil {
+		t.Fatalf("GetProjectReportWithDayBreakdown() error = %v", err)
+	}
+
+	// Total duration: 8h (Feb 28-29) + 8h (Feb 29-Mar 1) + 4h (Feb 29 only) = 20h
+	// But only 8h + 4h + 4h = 16h should be counted in February (the parts before Mar 1)
+	// Actually: Feb 28 20:00 to Feb 29 04:00 = 8h in Feb
+	//           Feb 29 20:00 to Mar 1 00:00 = 4h in Feb
+	//           Feb 29 10:00 to 14:00 = 4h in Feb
+	// Total in Feb = 16h
+	expectedDuration := 16 * time.Hour
+	if report.TrackedDuration != expectedDuration {
+		t.Errorf("Expected duration %v, got %v", expectedDuration, report.TrackedDuration)
+	}
+
+	// Verify Feb 29 has entries
+	foundFeb29 := false
+	for _, breakdown := range report.DayBreakdowns {
+		if breakdown.Weekday == time.Thursday { // Feb 29, 2024 is a Thursday
+			if breakdown.Duration > 0 {
+				foundFeb29 = true
+			}
+		}
+	}
+	if !foundFeb29 {
+		t.Error("Expected to find tracked time on Feb 29 (leap day)")
+	}
+}
+
+func TestYearBoundary(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:         "Year Boundary Project",
+		WeeklyTarget: 40 * time.Hour,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	insertEntry := func(start, end time.Time) {
+		projectID, _ := store.getProjectByName("Year Boundary Project")
+		query := "INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)"
+		_, err := store.db.Exec(query, projectID, start, end)
+		if err != nil {
+			t.Fatalf("Failed to insert entry: %v", err)
+		}
+	}
+
+	loc := time.UTC
+
+	// Entry spanning Dec 31 -> Jan 1
+	dec31Start := time.Date(2025, 12, 31, 22, 0, 0, 0, loc)
+	jan1End := time.Date(2026, 1, 1, 3, 0, 0, 0, loc)
+	insertEntry(dec31Start, jan1End)
+
+	// Entry fully in old year
+	dec31OnlyStart := time.Date(2025, 12, 31, 10, 0, 0, 0, loc)
+	dec31OnlyEnd := time.Date(2025, 12, 31, 14, 0, 0, 0, loc)
+	insertEntry(dec31OnlyStart, dec31OnlyEnd)
+
+	// Entry fully in new year
+	jan1OnlyStart := time.Date(2026, 1, 1, 10, 0, 0, 0, loc)
+	jan1OnlyEnd := time.Date(2026, 1, 1, 15, 0, 0, 0, loc)
+	insertEntry(jan1OnlyStart, jan1OnlyEnd)
+
+	// Test report for Dec 31, 2025
+	dec31ReportStart := time.Date(2025, 12, 31, 0, 0, 0, 0, loc)
+	dec31ReportEnd := time.Date(2026, 1, 1, 0, 0, 0, 0, loc)
+
+	report, err := store.GetProjectReport("Year Boundary Project", dec31ReportStart, dec31ReportEnd)
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+
+	// Dec 31: 4h (10-14) + 2h (22-00) = 6h
+	expectedDec31 := 6 * time.Hour
+	if report.TrackedDuration != expectedDec31 {
+		t.Errorf("Dec 31 report: expected duration %v, got %v", expectedDec31, report.TrackedDuration)
+	}
+
+	// Test report for Jan 1, 2026
+	jan1ReportStart := time.Date(2026, 1, 1, 0, 0, 0, 0, loc)
+	jan1ReportEnd := time.Date(2026, 1, 2, 0, 0, 0, 0, loc)
+
+	report2, err := store.GetProjectReport("Year Boundary Project", jan1ReportStart, jan1ReportEnd)
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+
+	// Jan 1: 3h (00-03) + 5h (10-15) = 8h
+	expectedJan1 := 8 * time.Hour
+	if report2.TrackedDuration != expectedJan1 {
+		t.Errorf("Jan 1 report: expected duration %v, got %v", expectedJan1, report2.TrackedDuration)
+	}
+}
+
+func TestMonthBoundaryWithDifferentDayCounts(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:         "Month Boundary Project",
+		WeeklyTarget: 40 * time.Hour,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	insertEntry := func(start, end time.Time) {
+		projectID, _ := store.getProjectByName("Month Boundary Project")
+		query := "INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)"
+		_, err := store.db.Exec(query, projectID, start, end)
+		if err != nil {
+			t.Fatalf("Failed to insert entry: %v", err)
+		}
+	}
+
+	loc := time.UTC
+
+	// Jan 31 -> Feb 1 (31 days -> 28/29 days)
+	jan31Start := time.Date(2025, 1, 31, 20, 0, 0, 0, loc)
+	feb1End := time.Date(2025, 2, 1, 4, 0, 0, 0, loc)
+	insertEntry(jan31Start, feb1End)
+
+	// Feb 28 -> Mar 1 (non-leap year, 28 days -> 31 days)
+	feb28Start := time.Date(2025, 2, 28, 20, 0, 0, 0, loc)
+	mar1End := time.Date(2025, 3, 1, 4, 0, 0, 0, loc)
+	insertEntry(feb28Start, mar1End)
+
+	// Apr 30 -> May 1 (30 days -> 31 days)
+	apr30Start := time.Date(2025, 4, 30, 20, 0, 0, 0, loc)
+	may1End := time.Date(2025, 5, 1, 4, 0, 0, 0, loc)
+	insertEntry(apr30Start, may1End)
+
+	// Test Jan 31
+	jan31ReportStart := time.Date(2025, 1, 31, 0, 0, 0, 0, loc)
+	jan31ReportEnd := time.Date(2025, 2, 1, 0, 0, 0, 0, loc)
+	report, err := store.GetProjectReport("Month Boundary Project", jan31ReportStart, jan31ReportEnd)
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+	expectedJan31 := 4 * time.Hour // 20:00 to 00:00
+	if report.TrackedDuration != expectedJan31 {
+		t.Errorf("Jan 31: expected %v, got %v", expectedJan31, report.TrackedDuration)
+	}
+
+	// Test Feb 28
+	feb28ReportStart := time.Date(2025, 2, 28, 0, 0, 0, 0, loc)
+	feb28ReportEnd := time.Date(2025, 3, 1, 0, 0, 0, 0, loc)
+	report2, err := store.GetProjectReport("Month Boundary Project", feb28ReportStart, feb28ReportEnd)
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+	expectedFeb28 := 4 * time.Hour // 20:00 to 00:00
+	if report2.TrackedDuration != expectedFeb28 {
+		t.Errorf("Feb 28: expected %v, got %v", expectedFeb28, report2.TrackedDuration)
+	}
+
+	// Test Apr 30
+	apr30ReportStart := time.Date(2025, 4, 30, 0, 0, 0, 0, loc)
+	apr30ReportEnd := time.Date(2025, 5, 1, 0, 0, 0, 0, loc)
+	report3, err := store.GetProjectReport("Month Boundary Project", apr30ReportStart, apr30ReportEnd)
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+	expectedApr30 := 4 * time.Hour // 20:00 to 00:00
+	if report3.TrackedDuration != expectedApr30 {
+		t.Errorf("Apr 30: expected %v, got %v", expectedApr30, report3.TrackedDuration)
+	}
+}
+
+func TestVeryLongEntry(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:         "Long Entry Project",
+		WeeklyTarget: 40 * time.Hour,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	insertEntry := func(start, end time.Time) {
+		projectID, _ := store.getProjectByName("Long Entry Project")
+		query := "INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)"
+		_, err := store.db.Exec(query, projectID, start, end)
+		if err != nil {
+			t.Fatalf("Failed to insert entry: %v", err)
+		}
+	}
+
+	loc := time.UTC
+
+	// Entry spanning 30 days
+	start := time.Date(2025, 1, 1, 9, 0, 0, 0, loc)
+	end := time.Date(2025, 1, 31, 17, 0, 0, 0, loc)
+	insertEntry(start, end)
+
+	// Test full month report
+	monthStart := time.Date(2025, 1, 1, 0, 0, 0, 0, loc)
+	monthEnd := time.Date(2025, 2, 1, 0, 0, 0, 0, loc)
+
+	report, err := store.GetProjectReportWithDayBreakdown("Long Entry Project", monthStart, monthEnd)
+	if err != nil {
+		t.Fatalf("GetProjectReportWithDayBreakdown() error = %v", err)
+	}
+
+	// 30 days * 24h + 8h (Jan 31: 9am to 5pm) = 720h + 8h = 728h
+	expectedDuration := 30*24*time.Hour + 8*time.Hour
+	if report.TrackedDuration != expectedDuration {
+		t.Errorf("Expected duration %v, got %v", expectedDuration, report.TrackedDuration)
+	}
+
+	// Verify day breakdown has entries for all weekdays
+	weekdayDurations := make(map[time.Weekday]time.Duration)
+	for _, breakdown := range report.DayBreakdowns {
+		weekdayDurations[breakdown.Weekday] = breakdown.Duration
+	}
+
+	// All weekdays should have some tracked time
+	for wd := time.Sunday; wd <= time.Saturday; wd++ {
+		if weekdayDurations[wd] == 0 {
+			t.Errorf("Expected %v to have tracked time, got 0", wd)
+		}
+	}
+}
+
+func TestMultipleMonthSpanningEntry(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:         "Multi Month Project",
+		WeeklyTarget: 40 * time.Hour,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	insertEntry := func(start, end time.Time) {
+		projectID, _ := store.getProjectByName("Multi Month Project")
+		query := "INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)"
+		_, err := store.db.Exec(query, projectID, start, end)
+		if err != nil {
+			t.Fatalf("Failed to insert entry: %v", err)
+		}
+	}
+
+	loc := time.UTC
+
+	// Entry spanning 3 months: Nov 15 -> Feb 15
+	start := time.Date(2025, 11, 15, 10, 0, 0, 0, loc)
+	end := time.Date(2026, 2, 15, 14, 0, 0, 0, loc)
+	insertEntry(start, end)
+
+	// Test November portion
+	novStart := time.Date(2025, 11, 1, 0, 0, 0, 0, loc)
+	decStart := time.Date(2025, 12, 1, 0, 0, 0, 0, loc)
+	reportNov, err := store.GetProjectReport("Multi Month Project", novStart, decStart)
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+	// Nov 15 10:00 to Nov 30 23:59:59 = 15 days 14 hours
+	expectedNov := 15*24*time.Hour + 14*time.Hour
+	if reportNov.TrackedDuration != expectedNov {
+		t.Errorf("November: expected %v, got %v", expectedNov, reportNov.TrackedDuration)
+	}
+
+	// Test December portion (full month)
+	janStart := time.Date(2026, 1, 1, 0, 0, 0, 0, loc)
+	reportDec, err := store.GetProjectReport("Multi Month Project", decStart, janStart)
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+	expectedDec := 31 * 24 * time.Hour // Full 31 days
+	if reportDec.TrackedDuration != expectedDec {
+		t.Errorf("December: expected %v, got %v", expectedDec, reportDec.TrackedDuration)
+	}
+
+	// Test January portion (full month)
+	febStart := time.Date(2026, 2, 1, 0, 0, 0, 0, loc)
+	reportJan, err := store.GetProjectReport("Multi Month Project", janStart, febStart)
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+	expectedJan := 31 * 24 * time.Hour // Full 31 days
+	if reportJan.TrackedDuration != expectedJan {
+		t.Errorf("January: expected %v, got %v", expectedJan, reportJan.TrackedDuration)
+	}
+
+	// Test February portion
+	marStart := time.Date(2026, 3, 1, 0, 0, 0, 0, loc)
+	reportFeb, err := store.GetProjectReport("Multi Month Project", febStart, marStart)
+	if err != nil {
+		t.Fatalf("GetProjectReport() error = %v", err)
+	}
+	// Feb 1 00:00 to Feb 15 14:00 = 14 days 14 hours
+	expectedFeb := 14*24*time.Hour + 14*time.Hour
+	if reportFeb.TrackedDuration != expectedFeb {
+		t.Errorf("February: expected %v, got %v", expectedFeb, reportFeb.TrackedDuration)
+	}
+}
+
+func TestDSTTransitionSimulation(t *testing.T) {
+	// Note: This test simulates DST-like scenarios using fixed times
+	// since actual DST handling depends on the system's timezone database
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:         "DST Project",
+		WeeklyTarget: 40 * time.Hour,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	insertEntry := func(start, end time.Time) {
+		projectID, _ := store.getProjectByName("DST Project")
+		query := "INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)"
+		_, err := store.db.Exec(query, projectID, start, end)
+		if err != nil {
+			t.Fatalf("Failed to insert entry: %v", err)
+		}
+	}
+
+	loc := time.UTC
+
+	// Simulate entries around a DST-like boundary
+	// Entry before "spring forward" day
+	day1Start := time.Date(2025, 3, 8, 22, 0, 0, 0, loc)
+	day2Start := time.Date(2025, 3, 9, 2, 0, 0, 0, loc)
+	insertEntry(day1Start, day2Start)
+
+	// Entry on "spring forward" day (simulated)
+	day2Entry := time.Date(2025, 3, 9, 10, 0, 0, 0, loc)
+	day2End := time.Date(2025, 3, 9, 15, 0, 0, 0, loc)
+	insertEntry(day2Entry, day2End)
+
+	// Entry after "spring forward" day
+	day2Late := time.Date(2025, 3, 9, 20, 0, 0, 0, loc)
+	day3Early := time.Date(2025, 3, 10, 2, 0, 0, 0, loc)
+	insertEntry(day2Late, day3Early)
+
+	// Test report spanning the DST transition
+	weekStart := time.Date(2025, 3, 8, 0, 0, 0, 0, loc)
+	weekEnd := time.Date(2025, 3, 10, 23, 59, 59, 0, loc)
+
+	report, err := store.GetProjectReportWithDayBreakdown("DST Project", weekStart, weekEnd.Add(1*time.Second))
+	if err != nil {
+		t.Fatalf("GetProjectReportWithDayBreakdown() error = %v", err)
+	}
+
+	// Total: 4h + 5h + 6h = 15h
+	// Day 1 (Mar 8): 2h (22:00 to 00:00)
+	// Day 2 (Mar 9): 2h (00:00 to 02:00) + 5h (10:00 to 15:00) + 4h (20:00 to 00:00) = 11h
+	// Day 3 (Mar 10): 2h (00:00 to 02:00)
+	expectedTotal := 15 * time.Hour
+	if report.TrackedDuration != expectedTotal {
+		t.Errorf("Expected total duration %v, got %v", expectedTotal, report.TrackedDuration)
+	}
+
+	// Verify the function handles the day transitions correctly
+	// by checking that we have entries for the expected days
+	foundMar9 := false
+	for _, breakdown := range report.DayBreakdowns {
+		if breakdown.Duration > 10*time.Hour {
+			foundMar9 = true
+		}
+	}
+	if !foundMar9 {
+		t.Error("Expected to find significant tracked time on Mar 9")
+	}
+}

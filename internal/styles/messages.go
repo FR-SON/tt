@@ -156,6 +156,16 @@ func Header(text string) string {
 	return marginStyle.Render(HeaderStyle.Render(text))
 }
 
+// SubHeader formats a subsection header (less prominent than Header)
+func SubHeader(text string) string {
+	return marginStyle.Render(SubHeaderStyle.Render(text))
+}
+
+// Subtle formats subtle metadata text (normal weight, muted color)
+func Subtle(text string) string {
+	return marginStyle.Render(SubtleStyle.Render(text))
+}
+
 // Muted formats muted/secondary text
 func Muted(text string) string {
 	return marginStyle.Render(MutedStyle.Render(text))

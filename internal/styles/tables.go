@@ -54,7 +54,7 @@ func StyleHeaderRow(row, col int) lipgloss.Style {
 
 // StyleDataRow returns style for regular data cells with alternating row colors
 func StyleDataRow(row, col int) lipgloss.Style {
-	if row == 0 {
+	if row == -1 {
 		// Header row
 		return StyleHeaderRow(row, col)
 	}
@@ -74,18 +74,19 @@ func StyleDataRow(row, col int) lipgloss.Style {
 
 // StyleHighlightRow returns style for highlighted rows
 func StyleHighlightRow(row, col int) lipgloss.Style {
-	if row == 0 {
+	if row == -1 {
 		return StyleHeaderRow(row, col)
 	}
 
+	// All data rows use normal text style, not highlighted
 	return lipgloss.NewStyle().
-		Foreground(ColorPrimary).
+		Foreground(ColorText).
 		Padding(0, 1)
 }
 
 // StyleAlternatingRows returns style with alternating background colors
 func StyleAlternatingRows(row, col int) lipgloss.Style {
-	if row == 0 {
+	if row == -1 {
 		return StyleHeaderRow(row, col)
 	}
 

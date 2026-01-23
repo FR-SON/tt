@@ -124,9 +124,9 @@ func newReportCmd() *cobra.Command {
 
 			fmt.Println(styles.Title(fmt.Sprintf("Report for project '%s'", projectName)))
 			if monthly {
-				fmt.Println(styles.Header("Grouping: Monthly"))
+				fmt.Println(styles.Subtle("Grouping: Monthly"))
 			} else {
-				fmt.Println(styles.Header("Grouping: Weekly"))
+				fmt.Println(styles.Subtle("Grouping: Weekly"))
 			}
 			fmt.Println()
 
@@ -146,9 +146,9 @@ func newReportCmd() *cobra.Command {
 				}
 
 				if monthly {
-					fmt.Println(styles.Header(fmt.Sprintf("Month: %s", period.start.Format("January 2006"))))
+					fmt.Println(styles.SubHeader(fmt.Sprintf("Month: %s", period.start.Format("January 2006"))))
 				} else {
-					fmt.Println(styles.Header(fmt.Sprintf("Week: %s to %s",
+					fmt.Println(styles.SubHeader(fmt.Sprintf("Week: %s to %s",
 						period.start.Format("2006-01-02"),
 						period.end.Format("2006-01-02"))))
 				}
@@ -173,7 +173,7 @@ func newReportCmd() *cobra.Command {
 
 				if weekly && len(report.DayBreakdowns) > 0 {
 					fmt.Println()
-					fmt.Println(styles.Header("Day Breakdown:"))
+					fmt.Println(styles.SubHeader("Day Breakdown:"))
 
 					dayTable := styles.NewStyledTable()
 					dayTable.Headers("Day", "Duration")

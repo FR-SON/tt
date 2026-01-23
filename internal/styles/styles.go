@@ -33,6 +33,15 @@ var (
 			Foreground(ColorPrimary).
 			Bold(true)
 
+	// SubHeaderStyle - medium, bold for subsection headers (less prominent than HeaderStyle)
+	SubHeaderStyle = lipgloss.NewStyle().
+			Foreground(ColorSecondary).
+			Bold(true)
+
+	// SubtleStyle - normal weight text for metadata/settings
+	SubtleStyle = lipgloss.NewStyle().
+			Foreground(ColorMuted)
+
 	// LabelStyle - muted color for labels
 	LabelStyle = lipgloss.NewStyle().
 			Foreground(ColorMuted)

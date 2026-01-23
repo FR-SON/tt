@@ -169,7 +169,7 @@ func newReportCmd() *cobra.Command {
 					table.Row("Progress", styles.FormatPercentage(percentage))
 				}
 
-				fmt.Println(table.Render())
+				fmt.Println(styles.RenderTable(table))
 
 				if weekly && len(report.DayBreakdowns) > 0 {
 					fmt.Println()
@@ -184,7 +184,7 @@ func newReportCmd() *cobra.Command {
 						dayTable.Row(dayName, durationStr)
 					}
 
-					fmt.Println(dayTable.Render())
+					fmt.Println(styles.RenderTable(dayTable))
 				}
 
 				if i < len(periods)-1 {
@@ -226,7 +226,7 @@ func newReportCmd() *cobra.Command {
 					summaryTable.Row("Overall Progress", styles.FormatPercentage(percentage))
 				}
 
-				fmt.Println(summaryTable.Render())
+				fmt.Println(styles.RenderTable(summaryTable))
 			}
 
 			return nil

@@ -2,30 +2,19 @@ package styles
 
 import "github.com/charmbracelet/lipgloss"
 
+// LeftMargin defines the consistent left margin for all output
+const LeftMargin = 2
+
 // Color palette with adaptive colors for light/dark terminal backgrounds
 var (
-	// Primary color - bright accent for headers and highlights
-	ColorPrimary = lipgloss.AdaptiveColor{Light: "#7D56F4", Dark: "#A78BFA"}
-
-	// Secondary color - subtle accent
+	ColorPrimary   = lipgloss.AdaptiveColor{Light: "#7D56F4", Dark: "#A78BFA"}
 	ColorSecondary = lipgloss.AdaptiveColor{Light: "#5B21B6", Dark: "#8B5CF6"}
+	ColorSuccess   = lipgloss.AdaptiveColor{Light: "#10B981", Dark: "#34D399"}
+	ColorWarning   = lipgloss.AdaptiveColor{Light: "#F59E0B", Dark: "#FBBF24"}
+	ColorError     = lipgloss.AdaptiveColor{Light: "#EF4444", Dark: "#F87171"}
+	ColorMuted     = lipgloss.AdaptiveColor{Light: "#6B7280", Dark: "#9CA3AF"}
+	ColorText      = lipgloss.AdaptiveColor{Light: "#1F2937", Dark: "#F9FAFB"}
 
-	// Success color - green for positive indicators
-	ColorSuccess = lipgloss.AdaptiveColor{Light: "#10B981", Dark: "#34D399"}
-
-	// Warning color - orange/yellow for attention
-	ColorWarning = lipgloss.AdaptiveColor{Light: "#F59E0B", Dark: "#FBBF24"}
-
-	// Error color - red for errors and danger
-	ColorError = lipgloss.AdaptiveColor{Light: "#EF4444", Dark: "#F87171"}
-
-	// Muted color - gray for secondary text
-	ColorMuted = lipgloss.AdaptiveColor{Light: "#6B7280", Dark: "#9CA3AF"}
-
-	// Text color - main text color
-	ColorText = lipgloss.AdaptiveColor{Light: "#1F2937", Dark: "#F9FAFB"}
-
-	// Border colors
 	BorderColor     = lipgloss.AdaptiveColor{Light: "#D1D5DB", Dark: "#4B5563"}
 	BorderHighlight = lipgloss.AdaptiveColor{Light: "#7D56F4", Dark: "#A78BFA"}
 )

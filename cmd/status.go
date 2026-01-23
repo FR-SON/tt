@@ -41,7 +41,7 @@ func newStatusCmd() *cobra.Command {
 				)
 			}
 
-			fmt.Println(table.Render())
+			fmt.Println(styles.RenderTable(table))
 			return nil
 		},
 	}

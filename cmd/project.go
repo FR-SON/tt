@@ -92,7 +92,7 @@ func newProjectCmd() *cobra.Command {
 				table.Row(project.Name, targetStr)
 			}
 
-			fmt.Println(table.Render())
+			fmt.Println(styles.RenderTable(table))
 			return nil
 		},
 	}

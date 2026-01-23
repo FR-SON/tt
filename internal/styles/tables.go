@@ -38,6 +38,12 @@ func NewHighlightTable() *table.Table {
 	return t
 }
 
+// RenderTable renders a table with consistent left padding
+func RenderTable(t *table.Table) string {
+	rendered := t.Render()
+	return lipgloss.NewStyle().PaddingLeft(LeftMargin).Render(rendered)
+}
+
 // StyleHeaderRow returns style for table header cells
 func StyleHeaderRow(row, col int) lipgloss.Style {
 	return lipgloss.NewStyle().

@@ -377,3 +377,37 @@ func TestTableCreationWithData(t *testing.T) {
 		t.Error("Table should contain row data 'Item 1'")
 	}
 }
+
+func TestRenderTable(t *testing.T) {
+	table := NewStyledTable()
+	table.Headers("Col1", "Col2")
+	table.Row("Value1", "Value2")
+
+	result := RenderTable(table)
+	if result == "" {
+		t.Error("RenderTable returned empty string")
+	}
+
+	if !strings.Contains(result, "Col1") {
+		t.Error("RenderTable should contain header 'Col1'")
+	}
+	if !strings.Contains(result, "Value1") {
+		t.Error("RenderTable should contain row data 'Value1'")
+	}
+}
+
+func TestRenderTableWithMargin(t *testing.T) {
+	table := NewStyledTable()
+	table.Headers("Test")
+	table.Row("Data")
+
+	rendered := RenderTable(table)
+	lines := strings.Split(rendered, "\n")
+
+	// All lines should have left padding
+	for i, line := range lines {
+		if line != "" && !strings.HasPrefix(line, "  ") {
+			t.Errorf("Line %d should have left padding: %q", i, line)
+		}
+	}
+}

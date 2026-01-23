@@ -2,21 +2,12 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 	"time"
 
 	"github.com/fr-son/tt/internal/model"
-	"github.com/olekukonko/tablewriter"
+	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
 )
-
-func formatDuration(d time.Duration) string {
-	d = d.Round(time.Minute)
-	h := d / time.Hour
-	d -= h * time.Hour
-	m := d / time.Minute
-	return fmt.Sprintf("%dh%dm", h, m)
-}
 
 // getWeekBounds returns the Monday and Sunday (inclusive) of the week containing the given date
 func getWeekBounds(t time.Time) (start, end time.Time) {
@@ -131,12 +122,13 @@ func newReportCmd() *cobra.Command {
 
 			periods := splitIntoPeriods(start, end, monthly)
 
-			fmt.Printf("Report for project '%s'\n", projectName)
+			fmt.Println(styles.Title(fmt.Sprintf("Report for project '%s'", projectName)))
 			if monthly {
-				fmt.Printf("Grouping: Monthly\n\n")
+				fmt.Println(styles.Header("Grouping: Monthly"))
 			} else {
-				fmt.Printf("Grouping: Weekly\n\n")
+				fmt.Println(styles.Header("Grouping: Weekly"))
 			}
+			fmt.Println()
 
 			for i, period := range periods {
 				queryEnd := period.end.Add(1 * time.Second)
@@ -154,53 +146,45 @@ func newReportCmd() *cobra.Command {
 				}
 
 				if monthly {
-					fmt.Printf("Month: %s\n", period.start.Format("January 2006"))
+					fmt.Println(styles.Header(fmt.Sprintf("Month: %s", period.start.Format("January 2006"))))
 				} else {
-					fmt.Printf("Week: %s to %s\n",
+					fmt.Println(styles.Header(fmt.Sprintf("Week: %s to %s",
 						period.start.Format("2006-01-02"),
-						period.end.Format("2006-01-02"))
+						period.end.Format("2006-01-02"))))
 				}
 
-				table := tablewriter.NewWriter(os.Stdout)
-				table.Header("Metric", "Value")
+				table := styles.NewStyledTable()
+				table.Headers("Metric", "Value")
 
-				targetStr := formatDuration(report.TargetDuration)
+				targetStr := styles.FormatDurationSimple(report.TargetDuration)
 				if report.TargetDuration == 0 {
-					targetStr = "N/A"
+					targetStr = styles.MutedStyle.Render("N/A")
 				}
 
-				if err := table.Append([]string{"Target Duration", targetStr}); err != nil {
-					return err
-				}
-				if err := table.Append([]string{"Tracked Duration", formatDuration(report.TrackedDuration)}); err != nil {
-					return err
-				}
+				table.Row("Target Duration", targetStr)
+				table.Row("Tracked Duration", styles.FormatDuration(report.TrackedDuration))
 
 				if report.TargetDuration > 0 {
 					percentage := (float64(report.TrackedDuration) / float64(report.TargetDuration)) * 100
-					if err := table.Append([]string{"Progress", fmt.Sprintf("%.1f%%", percentage)}); err != nil {
-						return err
-					}
+					table.Row("Progress", styles.FormatPercentage(percentage))
 				}
 
-				table.Render()
+				fmt.Println(table.Render())
 
 				if weekly && len(report.DayBreakdowns) > 0 {
 					fmt.Println()
-					fmt.Println("Day Breakdown:")
+					fmt.Println(styles.Header("Day Breakdown:"))
 
-					dayTable := tablewriter.NewWriter(os.Stdout)
-					dayTable.Header("Day", "Duration")
+					dayTable := styles.NewStyledTable()
+					dayTable.Headers("Day", "Duration")
 
 					for _, dayBreakdown := range report.DayBreakdowns {
 						dayName := dayBreakdown.Weekday.String()
-						durationStr := formatDuration(dayBreakdown.Duration)
-						if err := dayTable.Append([]string{dayName, durationStr}); err != nil {
-							return err
-						}
+						durationStr := styles.FormatDuration(dayBreakdown.Duration)
+						dayTable.Row(dayName, durationStr)
 					}
 
-					dayTable.Render()
+					fmt.Println(dayTable.Render())
 				}
 
 				if i < len(periods)-1 {
@@ -212,9 +196,9 @@ func newReportCmd() *cobra.Command {
 				var totalTracked time.Duration
 				var totalTarget time.Duration
 
-				fmt.Println("\n" + string(make([]byte, 40)) + "\n")
-				fmt.Println("SUMMARY")
 				fmt.Println()
+				fmt.Println(styles.Separator(50))
+				fmt.Println(styles.Title("SUMMARY"))
 
 				for _, period := range periods {
 					queryEnd := period.end.Add(1 * time.Second)
@@ -226,29 +210,23 @@ func newReportCmd() *cobra.Command {
 					totalTarget += report.TargetDuration
 				}
 
-				summaryTable := tablewriter.NewWriter(os.Stdout)
-				summaryTable.Header("Metric", "Value")
+				summaryTable := styles.NewHighlightTable()
+				summaryTable.Headers("Metric", "Value")
 
-				targetStr := formatDuration(totalTarget)
+				targetStr := styles.FormatDurationSimple(totalTarget)
 				if totalTarget == 0 {
-					targetStr = "N/A"
+					targetStr = styles.MutedStyle.Render("N/A")
 				}
 
-				if err := summaryTable.Append([]string{"Total Target", targetStr}); err != nil {
-					return err
-				}
-				if err := summaryTable.Append([]string{"Total Tracked", formatDuration(totalTracked)}); err != nil {
-					return err
-				}
+				summaryTable.Row("Total Target", targetStr)
+				summaryTable.Row("Total Tracked", styles.FormatDuration(totalTracked))
 
 				if totalTarget > 0 {
 					percentage := (float64(totalTracked) / float64(totalTarget)) * 100
-					if err := summaryTable.Append([]string{"Overall Progress", fmt.Sprintf("%.1f%%", percentage)}); err != nil {
-						return err
-					}
+					summaryTable.Row("Overall Progress", styles.FormatPercentage(percentage))
 				}
 
-				summaryTable.Render()
+				fmt.Println(summaryTable.Render())
 			}
 
 			return nil

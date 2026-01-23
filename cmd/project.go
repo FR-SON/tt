@@ -2,13 +2,11 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 	"strings"
 	"time"
 
 	"github.com/fr-son/tt/internal/model"
-	"github.com/olekukonko/tablewriter"
-	"github.com/olekukonko/tablewriter/tw"
+	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
 )
 
@@ -55,9 +53,9 @@ func newProjectCmd() *cobra.Command {
 				return err
 			}
 
-			fmt.Printf("Successfully added project: %s\n", project.Name)
+			fmt.Println(styles.Success(fmt.Sprintf("Successfully added project: %s", project.Name)))
 			if project.WeeklyTarget > 0 {
-				fmt.Printf("Weekly Target: %.1f hours\n", project.WeeklyTarget.Hours())
+				fmt.Println(styles.Highlight("Weekly Target", fmt.Sprintf("%.1f hours", project.WeeklyTarget.Hours())))
 			}
 			return nil
 		},
@@ -78,22 +76,12 @@ func newProjectCmd() *cobra.Command {
 			}
 
 			if len(projects) == 0 {
-				fmt.Println("No projects found.")
+				fmt.Println(styles.Info("No projects found."))
 				return nil
 			}
 
-			table := tablewriter.NewWriter(os.Stdout)
-			table.Header("Project Name", "Weekly Target")
-			table.Options(
-				tablewriter.WithRendition(tw.Rendition{
-					Borders: tw.Border{
-						Top:    tw.Off,
-						Bottom: tw.Off,
-						Left:   tw.Off,
-						Right:  tw.Off,
-					},
-				}),
-			)
+			table := styles.NewStyledTable()
+			table.Headers("Project Name", "Weekly Target")
 
 			for _, project := range projects {
 				targetStr := "0.0h"
@@ -101,18 +89,10 @@ func newProjectCmd() *cobra.Command {
 					targetStr = fmt.Sprintf("%.1fh", project.WeeklyTarget.Hours())
 				}
 
-				row := []string{
-					project.Name,
-					targetStr,
-				}
-				if err := table.Append(row); err != nil {
-					return err
-				}
+				table.Row(project.Name, targetStr)
 			}
 
-			if err := table.Render(); err != nil {
-				return err
-			}
+			fmt.Println(table.Render())
 			return nil
 		},
 	}
@@ -135,11 +115,12 @@ func newProjectCmd() *cobra.Command {
 				return err
 			}
 
-			fmt.Printf("WARNING: This will delete project '%s'", deleteFlags.Name)
+			warningMsg := fmt.Sprintf("This will delete project '%s'", deleteFlags.Name)
 			if count > 0 {
-				fmt.Printf(" and %d time entries", count)
+				warningMsg += fmt.Sprintf(" and %d time entries", count)
 			}
-			fmt.Println(".")
+			warningMsg += "."
+			fmt.Println(styles.Warning(warningMsg))
 			fmt.Print("Are you sure? (y/n): ")
 
 			var response string
@@ -150,7 +131,7 @@ func newProjectCmd() *cobra.Command {
 
 			response = strings.ToLower(strings.TrimSpace(response))
 			if response != "y" && response != "yes" {
-				fmt.Println("Deletion cancelled.")
+				fmt.Println(styles.Info("Deletion cancelled."))
 				return nil
 			}
 
@@ -158,7 +139,7 @@ func newProjectCmd() *cobra.Command {
 				return err
 			}
 
-			fmt.Printf("Successfully deleted project '%s'.\n", deleteFlags.Name)
+			fmt.Println(styles.Success(fmt.Sprintf("Successfully deleted project '%s'.", deleteFlags.Name)))
 			return nil
 		},
 	}
@@ -206,7 +187,7 @@ func newProjectCmd() *cobra.Command {
 				return err
 			}
 
-			fmt.Printf("Successfully updated project '%s'.\n", editFlags.Name)
+			fmt.Println(styles.Success(fmt.Sprintf("Successfully updated project '%s'.", editFlags.Name)))
 			return nil
 		},
 	}

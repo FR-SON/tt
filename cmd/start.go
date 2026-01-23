@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 
+	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
 )
 
@@ -20,7 +21,7 @@ func newStartCmd() *cobra.Command {
 				return err
 			}
 
-			fmt.Printf("Tracking started for project: %s\n", projectName)
+			fmt.Println(styles.Success(fmt.Sprintf("Tracking started for project: %s", projectName)))
 			return nil
 		},
 	}

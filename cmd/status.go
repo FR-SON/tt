@@ -2,11 +2,9 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 	"time"
 
-	"github.com/olekukonko/tablewriter"
-	"github.com/olekukonko/tablewriter/tw"
+	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
 )
 
@@ -23,47 +21,27 @@ func newStatusCmd() *cobra.Command {
 			}
 
 			if len(activeEntries) == 0 {
-				fmt.Println("No timers are currently running.")
+				fmt.Println(styles.Info("No timers are currently running."))
 				return nil
 			}
 
-			table := tablewriter.NewWriter(os.Stdout)
-			table.Header("Project", "Start Time", "Duration")
-			table.Options(
-				tablewriter.WithRendition(tw.Rendition{
-					Borders: tw.Border{
-						Top:    tw.Off,
-						Bottom: tw.Off,
-						Left:   tw.Off,
-						Right:  tw.Off,
-					},
-				}),
-			)
+			table := styles.NewHighlightTable()
+			table.Headers("Project", "Start Time", "Duration")
 
-			// Get the current time once
 			now := time.Now()
 
-			// 4. Loop over the entries and add them to the table
 			for _, entry := range activeEntries {
-				// Calculate running duration
-				duration := now.Sub(entry.StartTime).Truncate(time.Minute)
-
+				duration := now.Sub(entry.StartTime)
 				startTimeStr := entry.StartTime.Format("15:04:05")
 
-				row := []string{
-					entry.ProjectName,
+				table.Row(
+					styles.Bold(entry.ProjectName),
 					startTimeStr,
-					duration.String(),
-				}
-				if err := table.Append(row); err != nil {
-					return err
-				}
+					styles.Timer(styles.FormatDurationSimple(duration)),
+				)
 			}
 
-			// 5. Render the table
-			if err := table.Render(); err != nil {
-				return err
-			}
+			fmt.Println(table.Render())
 			return nil
 		},
 	}

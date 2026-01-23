@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/olekukonko/tablewriter"
+	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
 )
 
@@ -40,12 +40,12 @@ func newEntryListCmd() *cobra.Command {
 			}
 
 			if len(entries) == 0 {
-				fmt.Println("No entries found.")
+				fmt.Println(styles.Info("No entries found."))
 				return nil
 			}
 
-			table := tablewriter.NewWriter(os.Stdout)
-			table.Header("ID", "Project", "Day", "Date", "Start", "End", "Duration")
+			table := styles.NewStyledTable()
+			table.Headers("ID", "Project", "Day", "Date", "Start", "End", "Duration")
 
 			for _, entry := range entries {
 				weekday := entry.StartTime.Weekday().String()[:3]
@@ -58,15 +58,13 @@ func newEntryListCmd() *cobra.Command {
 				if entry.EndTime != nil {
 					endTime = entry.EndTime.Format("15:04")
 					dur := entry.EndTime.Sub(entry.StartTime)
-					hours := int(dur.Hours())
-					minutes := int(dur.Minutes()) % 60
-					duration = fmt.Sprintf("%dh%dm", hours, minutes)
+					duration = styles.FormatDurationSimple(dur)
 				} else {
-					endTime = "active"
-					duration = "-"
+					endTime = styles.HighlightStyle.Render("active")
+					duration = styles.MutedStyle.Render("-")
 				}
 
-				table.Append([]string{
+				table.Row(
 					fmt.Sprintf("%d", entry.ID),
 					entry.ProjectName,
 					weekday,
@@ -74,10 +72,10 @@ func newEntryListCmd() *cobra.Command {
 					startTime,
 					endTime,
 					duration,
-				})
+				)
 			}
 
-			table.Render()
+			fmt.Println(table.Render())
 			return nil
 		},
 	}
@@ -105,13 +103,14 @@ func newEntryDeleteCmd() *cobra.Command {
 				return err
 			}
 
-			fmt.Printf("Delete entry %d? (start: %s", entryID, entry.StartTime.Format("2006-01-02 15:04"))
+			warningMsg := fmt.Sprintf("Delete entry %d? (start: %s", entryID, entry.StartTime.Format("2006-01-02 15:04"))
 			if entry.EndTime != nil {
-				fmt.Printf(", end: %s", entry.EndTime.Format("2006-01-02 15:04"))
+				warningMsg += fmt.Sprintf(", end: %s", entry.EndTime.Format("2006-01-02 15:04"))
 			} else {
-				fmt.Print(", active")
+				warningMsg += ", active"
 			}
-			fmt.Print(") [y/N]: ")
+			warningMsg += ") [y/N]: "
+			fmt.Print(styles.Warning(warningMsg))
 
 			reader := bufio.NewReader(os.Stdin)
 			response, err := reader.ReadString('\n')
@@ -121,7 +120,7 @@ func newEntryDeleteCmd() *cobra.Command {
 
 			response = strings.TrimSpace(strings.ToLower(response))
 			if response != "y" && response != "yes" {
-				fmt.Println("Deletion cancelled.")
+				fmt.Println(styles.Info("Deletion cancelled."))
 				return nil
 			}
 
@@ -129,7 +128,7 @@ func newEntryDeleteCmd() *cobra.Command {
 				return err
 			}
 
-			fmt.Printf("Entry %d deleted successfully.\n", entryID)
+			fmt.Println(styles.Success(fmt.Sprintf("Entry %d deleted successfully.", entryID)))
 			return nil
 		},
 	}
@@ -181,7 +180,7 @@ func newEntryEditCmd() *cobra.Command {
 				return err
 			}
 
-			fmt.Printf("Entry %d updated successfully.\n", entryID)
+			fmt.Println(styles.Success(fmt.Sprintf("Entry %d updated successfully.", entryID)))
 			return nil
 		},
 	}

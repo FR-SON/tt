@@ -2,8 +2,8 @@ package cmd
 
 import (
 	"fmt"
-	"time"
 
+	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
 )
 
@@ -21,15 +21,10 @@ func newStopCmd() *cobra.Command {
 				return err
 			}
 
-			// we must de-reference it with '*' to get the value.
 			duration := stoppedEntry.EndTime.Sub(stoppedEntry.StartTime)
 
-			cleanDuration := duration.Truncate(time.Minute)
-
-			fmt.Printf("Stopped tracking for project: %s\n", projectName)
-			if cleanDuration > 0 {
-				fmt.Printf("Duration: %s\n", cleanDuration)
-			}
+			fmt.Println(styles.Success(fmt.Sprintf("Stopped tracking for project: %s", projectName)))
+			fmt.Println(styles.Highlight("Duration", styles.FormatDurationSimple(duration)))
 
 			return nil
 		},

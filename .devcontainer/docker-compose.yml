@@ -1,0 +1,32 @@
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+
+    volumes:
+      - ..:/workspace:cached
+      - ~/.gitconfig:/home/vscode/.gitconfig:ro
+      - go-modules:/go/pkg/mod
+
+    command: sleep infinity
+
+    environment:
+      - GOPATH=/go
+      - CGO_ENABLED=1
+      - TERM=xterm-256color
+
+    user: vscode
+
+    working_dir: /workspace
+
+    init: true
+
+    security_opt:
+      - seccomp:unconfined
+
+    cap_add:
+      - SYS_PTRACE
+
+volumes:
+  go-modules:

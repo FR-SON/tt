@@ -1,0 +1,61 @@
+# Git
+.git
+.gitignore
+.github
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+*~
+
+# Build artifacts
+tt
+timetracking
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test binaries
+*.test
+*.out
+
+# Databases
+*.db
+.timetrack.db
+.config/
+
+# Go
+vendor/
+*.mod.sum~
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Dev container
+.devcontainer/README.md
+
+# Documentation for agents only
+AGENTS.md
+
+# Temporary files
+*.tmp
+*.log
+*.pid
+*.seed
+*.pid.lock
+
+# Archives
+*.tar
+*.tar.gz
+*.zip
+
+# Coverage
+*.cover
+*.coverprofile
+coverage.txt
+coverage.html

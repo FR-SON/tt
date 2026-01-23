@@ -1,0 +1,100 @@
+{
+  "languages": {
+    "Go": {
+      "tab_size": 4,
+      "hard_tabs": true,
+      "format_on_save": "on",
+      "formatter": "language_server"
+    }
+  },
+  "lsp": {
+    "gopls": {
+      "initialization_options": {
+        "usePlaceholders": true,
+        "completeUnimported": true,
+        "staticcheck": true,
+        "gofumpt": true,
+        "analyses": {
+          "unusedparams": true,
+          "shadow": true
+        }
+      }
+    }
+  },
+  "formatter": {
+    "external": {
+      "command": "gofmt",
+      "arguments": []
+    }
+  },
+  "terminal": {
+    "shell": {
+      "program": "zsh"
+    },
+    "font_size": 14,
+    "working_directory": "current_project_directory",
+    "font_family": ".ZedMono",
+    "font_fallbacks": ["MesloLGS NF"],
+  },
+  "tasks": {
+    "variables": {
+      "PROJECT_ROOT": "."
+    }
+  },
+  "file_scan_exclusions": [
+    "**/.git",
+    "**/.idea",
+    "**/.vscode",
+    "**/node_modules",
+    "**/target",
+    "**/.timetrack.db",
+    "**/tt",
+    "**/timetracking"
+  ],
+  "project_panel": {
+    "dock": "left"
+  },
+  "agent": {
+    "always_allow_tool_actions": true,
+    "default_profile": "write",
+    "default_model": {
+      "provider": "copilot_chat",
+      "model": "claude-sonnet-4.5"
+    },
+    "favorite_models": [],
+    "model_parameters": []
+  },
+  "sticky_scroll": {
+    "enabled": true,
+  },
+  "outline_panel": {
+    "dock": "right",
+  },
+  "edit_predictions": {
+    "mode": "eager",
+  },
+  "relative_line_numbers": "enabled",
+  "autosave": {
+    "after_delay": {
+      "milliseconds": 1000,
+    },
+  },
+  "icon_theme": "Catppuccin Macchiato",
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false,
+  },
+  "session": {
+    "trust_all_worktrees": true,
+  },
+  "base_keymap": "JetBrains",
+  "ui_font_size": 17.0,
+  "buffer_font_size": 17.0,
+  "theme": {
+    "mode": "system",
+    "light": "Catppuccin Latte",
+    "dark": "Catppuccin Macchiato",
+  },
+  "rounded_selection": true,
+
+}

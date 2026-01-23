@@ -1,9 +1,18 @@
+# Development database
 .timetrack.db
+
+# Build artifacts
 timetracking
 tt
 
+# IDE
 .idea
 
+# macOS
 .DS_Store
 
+# Agent instructions (not for version control)
 AGENTS.md
+
+# Zed editor (project settings are committed)
+ .zed/

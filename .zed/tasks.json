@@ -1,0 +1,97 @@
+[
+  {
+    "label": "Build (Dev)",
+    "command": "make dev",
+    "tags": ["build"]
+  },
+  {
+    "label": "Build (Release)",
+    "command": "make release",
+    "tags": ["build"]
+  },
+  {
+    "label": "Run Tests",
+    "command": "make test",
+    "tags": ["test"]
+  },
+  {
+    "label": "Run Tests (Verbose)",
+    "command": "make test-verbose",
+    "tags": ["test"]
+  },
+  {
+    "label": "Install Globally",
+    "command": "make install",
+    "tags": ["build", "install"]
+  },
+  {
+    "label": "Clean Build Artifacts",
+    "command": "make clean",
+    "tags": ["clean"]
+  },
+  {
+    "label": "Clean Everything",
+    "command": "make full-clean",
+    "tags": ["clean"]
+  },
+  {
+    "label": "Test: Add Agent Test Project",
+    "command": "./tt project add --name agent_test --target 10h",
+    "tags": ["test", "manual"]
+  },
+  {
+    "label": "Test: Start Agent Test",
+    "command": "./tt start agent_test",
+    "tags": ["test", "manual"]
+  },
+  {
+    "label": "Test: Stop Agent Test",
+    "command": "./tt stop agent_test",
+    "tags": ["test", "manual"]
+  },
+  {
+    "label": "Test: Delete Agent Test Project",
+    "command": "echo 'y' | ./tt project delete --name agent_test",
+    "tags": ["test", "manual"]
+  },
+  {
+    "label": "List Projects",
+    "command": "./tt project list",
+    "tags": ["cli"]
+  },
+  {
+    "label": "Show Status",
+    "command": "./tt status",
+    "tags": ["cli"]
+  },
+  {
+    "label": "Inspect Database (Dev)",
+    "command": "sqlite3 .timetrack.db 'SELECT * FROM projects;'",
+    "tags": ["database"]
+  },
+  {
+    "label": "Open Database Shell (Dev)",
+    "command": "sqlite3 .timetrack.db",
+    "tags": ["database"]
+  },
+  {
+    "label": "Go Mod Tidy",
+    "command": "go mod tidy",
+    "tags": ["go"]
+  },
+  {
+    "label": "Go Mod Download",
+    "command": "go mod download",
+    "tags": ["go"]
+  },
+  {
+    "label": "Format All Go Files",
+    "command": "gofmt -w .",
+    "tags": ["format"]
+  },
+  {
+    "label": "Run Staticcheck",
+    "command": "staticcheck ./...",
+    "tags": ["lint"]
+  }
+]

@@ -31,6 +31,8 @@
 
   "onCreateCommand": "go mod download",
 
+  "postStartCommand": "git config commit.gpgsign false",
+
   "remoteUser": "vscode",
 
   "mounts": [

@@ -25,7 +25,7 @@ func initDatabase() {
 	}
 
 	dbPath := filepath.Join(configDir, "timetrack.db")
-	logger.Debugf("Using release database at: %s", dbPath)
+	logger.Log.Debugf("Using release database at: %s", dbPath)
 
 	s, err := database.NewStore(dbPath)
 	if err != nil {
@@ -37,5 +37,5 @@ func initDatabase() {
 		os.Exit(1)
 	}
 	store = s
-	logger.Debug("Database initialized successfully.")
+	logger.Log.Debug("Database initialized successfully.")
 }

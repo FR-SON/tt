@@ -2,18 +2,13 @@
 
 package logger
 
-// Debug is a no-op when built with release tag
-func Debug(v ...interface{}) {
-	_ = v
-}
+import (
+	"io"
 
-// Debugf is a no-op when built with release tag
-func Debugf(format string, v ...interface{}) {
-	_ = format
-	_ = v
-}
+	"github.com/charmbracelet/log"
+)
 
-// DebugEnabled returns false in release builds
-func DebugEnabled() bool {
-	return false
-}
+// Log is a no-op logger for release builds
+var Log = log.NewWithOptions(io.Discard, log.Options{
+	Level: log.FatalLevel,
+})

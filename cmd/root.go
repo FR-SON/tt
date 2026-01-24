@@ -36,7 +36,7 @@ func Execute() {
 }
 
 func init() {
-	logger.Debug("Initializing root command...")
+	logger.Log.Debug("Initializing root command...")
 	cobra.OnInitialize(initDatabase)
 	rootCmd.AddCommand(newProjectCmd())
 	rootCmd.AddCommand(newStartCmd())

@@ -25,8 +25,7 @@ var (
 	TitleStyle = lipgloss.NewStyle().
 			Foreground(ColorPrimary).
 			Bold(true).
-			MarginTop(1).
-			MarginBottom(1)
+			MarginTop(1)
 
 	// HeaderStyle - medium, bold for section headers
 	HeaderStyle = lipgloss.NewStyle().

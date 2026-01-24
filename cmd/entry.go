@@ -60,7 +60,7 @@ func newEntryListCmd() *cobra.Command {
 					dur := entry.EndTime.Sub(entry.StartTime)
 					duration = styles.FormatDurationSimple(dur)
 				} else {
-					endTime = styles.HighlightStyle.Render("active")
+					endTime = styles.WarningStyle.Render("active")
 					duration = styles.MutedStyle.Render("-")
 				}
 

@@ -507,6 +507,59 @@ func TestRenderColumnsInRows(t *testing.T) {
 	}
 }
 
+func TestStripLeftMargin(t *testing.T) {
+	tests := []struct {
+		name     string
+		content  string
+		expected string
+	}{
+		{
+			name:     "Empty string",
+			content:  "",
+			expected: "",
+		},
+		{
+			name:     "Single line with margin",
+			content:  "  Hello World",
+			expected: "Hello World",
+		},
+		{
+			name:     "Multiple lines with margin",
+			content:  "  Line 1\n  Line 2\n  Line 3",
+			expected: "Line 1\nLine 2\nLine 3",
+		},
+		{
+			name:     "Mixed indentation",
+			content:  "  First line\n    Indented line\n  Third line",
+			expected: "First line\n  Indented line\nThird line",
+		},
+		{
+			name:     "No margin to strip",
+			content:  "Already stripped\nNo margin here",
+			expected: "Already stripped\nNo margin here",
+		},
+		{
+			name:     "Only margin spaces",
+			content:  "  ",
+			expected: "",
+		},
+		{
+			name:     "Line with less than LeftMargin spaces",
+			content:  " X",
+			expected: " X",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := StripLeftMargin(tt.content)
+			if got != tt.expected {
+				t.Errorf("StripLeftMargin() = %q; want %q", got, tt.expected)
+			}
+		})
+	}
+}
+
 func TestLayoutIntegration(t *testing.T) {
 	// Integration test: full workflow
 	content := "╭──────────────────┬─────────────╮\n│ Metric           │ Value       │\n├──────────────────┼─────────────┤\n│ Target Duration  │ 20h 0m 0s   │\n│ Tracked Duration │ 69h 43m 51s │\n│ Progress         │ 348.7%      │\n╰──────────────────┴─────────────╯"

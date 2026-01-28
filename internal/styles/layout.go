@@ -9,11 +9,11 @@ import (
 )
 
 const (
-	MinColumnWidth = 50
+	MinColumnWidth       = 50
 	DefaultTerminalWidth = 80
 	// DividerSpacing is the space on each side of the divider
-	DividerSpacing = 1
-	DividerChar = "│"
+	DividerSpacing = 2
+	DividerChar    = "│"
 )
 
 func GetTerminalWidth() int {
@@ -81,6 +81,28 @@ func CountLines(content string) int {
 	return strings.Count(content, "\n") + 1
 }
 
+// StripLeftMargin removes the left margin from rendered content
+// This is used when combining columns to avoid double-margin
+func StripLeftMargin(content string) string {
+	if content == "" {
+		return ""
+	}
+
+	lines := strings.Split(content, "\n")
+	result := make([]string, len(lines))
+
+	marginStr := strings.Repeat(" ", LeftMargin)
+	for i, line := range lines {
+		if strings.HasPrefix(line, marginStr) {
+			result[i] = line[LeftMargin:]
+		} else {
+			result[i] = line
+		}
+	}
+
+	return strings.Join(result, "\n")
+}
+
 func CreateVerticalDivider(height int) string {
 	if height <= 2 {
 		return ""
@@ -121,19 +143,28 @@ func PadToHeight(content string, targetHeight int) string {
 	return content + paddingLines
 }
 
+// RenderColumns renders multiple columns side-by-side with dividers
+// If only one column, returns it without dividers
 func RenderColumns(columns []string) string {
 	if len(columns) == 0 {
 		return ""
 	}
 
+	// Single column: no dividers, just return as-is (already has margin)
 	if len(columns) == 1 {
-		return lipgloss.NewStyle().
-			PaddingLeft(LeftMargin).
-			Render(columns[0])
+		return columns[0]
 	}
 
+	// For multiple columns: strip left margin from each column to avoid asymmetry
+	// We'll add it back only to the leftmost column
+	strippedColumns := make([]string, len(columns))
+	for i, col := range columns {
+		strippedColumns[i] = StripLeftMargin(col)
+	}
+
+	// Find maximum height across all columns
 	maxHeight := 0
-	for _, col := range columns {
+	for _, col := range strippedColumns {
 		height := CountLines(col)
 		if height > maxHeight {
 			maxHeight = height
@@ -141,21 +172,24 @@ func RenderColumns(columns []string) string {
 	}
 
 	// Pad all columns to same height
-	paddedColumns := make([]string, len(columns))
-	for i, col := range columns {
+	paddedColumns := make([]string, len(strippedColumns))
+	for i, col := range strippedColumns {
 		paddedColumns[i] = PadToHeight(col, maxHeight)
 	}
 
+	// Create dividers with proper height
 	divider := CreateVerticalDivider(maxHeight)
 	dividerWithSpacing := lipgloss.NewStyle().
 		PaddingLeft(DividerSpacing).
 		PaddingRight(DividerSpacing).
 		Render(divider)
 
+	// Join columns with dividers
 	parts := []string{}
 	for i, col := range paddedColumns {
 		parts = append(parts, col)
 
+		// Add divider after each column except the last
 		if i < len(paddedColumns)-1 {
 			parts = append(parts, dividerWithSpacing)
 		}
@@ -163,6 +197,7 @@ func RenderColumns(columns []string) string {
 
 	result := lipgloss.JoinHorizontal(lipgloss.Top, parts...)
 
+	// Add left margin only to the entire row (not individual columns anymore)
 	return lipgloss.NewStyle().
 		PaddingLeft(LeftMargin).
 		Render(result)

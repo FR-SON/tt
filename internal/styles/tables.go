@@ -12,7 +12,7 @@ import (
 func NewStyledTable() *table.Table {
 	t := table.New().
 		Border(lipgloss.RoundedBorder()).
-		BorderStyle(lipgloss.NewStyle().Foreground(BorderColor)).
+		BorderStyle(lipgloss.NewStyle().Foreground(ColorBorder)).
 		StyleFunc(StyleDataRow)
 
 	return t
@@ -22,7 +22,7 @@ func NewStyledTable() *table.Table {
 func NewCompactTable() *table.Table {
 	t := table.New().
 		Border(lipgloss.NormalBorder()).
-		BorderStyle(lipgloss.NewStyle().Foreground(BorderColor)).
+		BorderStyle(lipgloss.NewStyle().Foreground(ColorBorder)).
 		StyleFunc(StyleDataRow)
 
 	return t
@@ -32,7 +32,7 @@ func NewCompactTable() *table.Table {
 func NewHighlightTable() *table.Table {
 	t := table.New().
 		Border(lipgloss.RoundedBorder()).
-		BorderStyle(lipgloss.NewStyle().Foreground(BorderHighlight)).
+		BorderStyle(lipgloss.NewStyle().Foreground(ColorBorderHighlight)).
 		StyleFunc(StyleHighlightRow)
 
 	return t
@@ -69,7 +69,7 @@ func StyleDataRow(row, col int) lipgloss.Style {
 	return lipgloss.NewStyle().
 		Foreground(ColorText).
 		Padding(0, 1).
-		Background(lipgloss.AdaptiveColor{Light: "#F9FAFB", Dark: "#1F2937"})
+		Background(ColorSurface)
 }
 
 // StyleHighlightRow returns style for highlighted rows
@@ -94,7 +94,7 @@ func StyleAlternatingRows(row, col int) lipgloss.Style {
 		return lipgloss.NewStyle().
 			Foreground(ColorText).
 			Padding(0, 1).
-			Background(lipgloss.AdaptiveColor{Light: "#F3F4F6", Dark: "#374151"})
+			Background(ColorBase)
 	}
 
 	return lipgloss.NewStyle().

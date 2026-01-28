@@ -18,8 +18,8 @@ func TestColorPalette(t *testing.T) {
 		{"ColorError", ColorError},
 		{"ColorMuted", ColorMuted},
 		{"ColorText", ColorText},
-		{"BorderColor", BorderColor},
-		{"BorderHighlight", BorderHighlight},
+		{"BorderColor", ColorBorder},
+		{"BorderHighlight", ColorBorderHighlight},
 	}
 
 	for _, tt := range tests {

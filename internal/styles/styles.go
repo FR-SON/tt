@@ -7,37 +7,39 @@ const LeftMargin = 2
 
 // Color palette with adaptive colors for light/dark terminal backgrounds
 var (
-	ColorPrimary   = lipgloss.AdaptiveColor{Light: "#7D56F4", Dark: "#A78BFA"}
-	ColorSecondary = lipgloss.AdaptiveColor{Light: "#5B21B6", Dark: "#8B5CF6"}
-	ColorSuccess   = lipgloss.AdaptiveColor{Light: "#10B981", Dark: "#34D399"}
-	ColorWarning   = lipgloss.AdaptiveColor{Light: "#F59E0B", Dark: "#FBBF24"}
-	ColorError     = lipgloss.AdaptiveColor{Light: "#EF4444", Dark: "#F87171"}
-	ColorMuted     = lipgloss.AdaptiveColor{Light: "#6B7280", Dark: "#9CA3AF"}
-	ColorText      = lipgloss.AdaptiveColor{Light: "#1F2937", Dark: "#F9FAFB"}
+	ColorPrimary   = lipgloss.AdaptiveColor{Light: "#8839ef", Dark: "#c6a0f6"}
+	ColorSecondary = lipgloss.AdaptiveColor{Light: "#1e66f5", Dark: "#8aadf4"}
+	ColorSuccess   = lipgloss.AdaptiveColor{Light: "#40a02b", Dark: "#a6da95"}
+	ColorWarning   = lipgloss.AdaptiveColor{Light: "#fe640b", Dark: "#f5a97f"}
+	ColorError     = lipgloss.AdaptiveColor{Light: "#d20f39", Dark: "#ed8796"}
+	ColorMuted     = lipgloss.AdaptiveColor{Light: "#6c6f85", Dark: "#6e738d"}
+	ColorText      = lipgloss.AdaptiveColor{Light: "#4c4f69", Dark: "#cad3f5"}
 
-	BorderColor     = lipgloss.AdaptiveColor{Light: "#D1D5DB", Dark: "#4B5563"}
-	BorderHighlight = lipgloss.AdaptiveColor{Light: "#7D56F4", Dark: "#A78BFA"}
-	NegativeColor   = lipgloss.AdaptiveColor{Light: "#FFFFFF", Dark: "#000000"}
+	ColorBorder          = lipgloss.AdaptiveColor{Light: "#ccd0da", Dark: "#5b6078"}
+	ColorBorderHighlight = lipgloss.AdaptiveColor{Light: "#8839ef", Dark: "#c6a0f6"}
+	ColorNegative        = lipgloss.AdaptiveColor{Light: "#eff1f5", Dark: "#181926"}
+	ColorSurface         = lipgloss.AdaptiveColor{Light: "#ccd0da", Dark: "#363a4f"}
+	ColorBase            = lipgloss.AdaptiveColor{Light: "#eff1f5", Dark: "#24273a"}
 )
 
 // Reusable text styles
 var (
 	TitleStyle = lipgloss.NewStyle().
 			Background(ColorPrimary).
-			Foreground(NegativeColor).
+			Foreground(ColorNegative).
 			Bold(true).
 			Padding(0, 1).
 			MarginTop(1)
 
 	HeaderStyle = lipgloss.NewStyle().
 			Background(ColorPrimary).
-			Foreground(NegativeColor).
+			Foreground(ColorNegative).
 			Bold(true).
 			Padding(0, 1)
 
 	SubHeaderStyle = lipgloss.NewStyle().
 			Background(ColorSecondary).
-			Foreground(NegativeColor).
+			Foreground(ColorNegative).
 			Bold(true).
 			Padding(0, 1)
 
@@ -110,7 +112,7 @@ var (
 func DefaultTableStyle() lipgloss.Style {
 	return lipgloss.NewStyle().
 		Border(RoundedBorder).
-		BorderForeground(BorderColor).
+		BorderForeground(ColorBorder).
 		Padding(0, 1)
 }
 
@@ -124,6 +126,6 @@ func CompactTableStyle() lipgloss.Style {
 func HighlightTableStyle() lipgloss.Style {
 	return lipgloss.NewStyle().
 		Border(RoundedBorder).
-		BorderForeground(BorderHighlight).
+		BorderForeground(ColorBorderHighlight).
 		Padding(0, 1)
 }

@@ -17,92 +17,82 @@ var (
 
 	BorderColor     = lipgloss.AdaptiveColor{Light: "#D1D5DB", Dark: "#4B5563"}
 	BorderHighlight = lipgloss.AdaptiveColor{Light: "#7D56F4", Dark: "#A78BFA"}
+	NegativeColor   = lipgloss.AdaptiveColor{Light: "#FFFFFF", Dark: "#000000"}
 )
 
 // Reusable text styles
 var (
-	// TitleStyle - large, bold, primary color for main titles
 	TitleStyle = lipgloss.NewStyle().
-			Foreground(ColorPrimary).
+			Background(ColorPrimary).
+			Foreground(NegativeColor).
 			Bold(true).
+			Padding(0, 1).
 			MarginTop(1)
 
-	// HeaderStyle - medium, bold for section headers
 	HeaderStyle = lipgloss.NewStyle().
-			Foreground(ColorPrimary).
-			Bold(true)
+			Background(ColorPrimary).
+			Foreground(NegativeColor).
+			Bold(true).
+			Padding(0, 1)
 
-	// SubHeaderStyle - medium, bold for subsection headers (less prominent than HeaderStyle)
 	SubHeaderStyle = lipgloss.NewStyle().
-			Foreground(ColorSecondary).
-			Bold(true)
+			Background(ColorSecondary).
+			Foreground(NegativeColor).
+			Bold(true).
+			Padding(0, 1)
 
-	// SubtleStyle - normal weight text for metadata/settings
 	SubtleStyle = lipgloss.NewStyle().
 			Foreground(ColorMuted)
 
-	// LabelStyle - muted color for labels
 	LabelStyle = lipgloss.NewStyle().
 			Foreground(ColorMuted)
 
-	// ValueStyle - bright text for values
 	ValueStyle = lipgloss.NewStyle().
 			Foreground(ColorText).
 			Bold(true)
 
-	// SuccessStyle - green, bold for success messages
 	SuccessStyle = lipgloss.NewStyle().
 			Foreground(ColorSuccess).
 			Bold(true)
 
-	// ErrorStyle - red, bold for error messages
 	ErrorStyle = lipgloss.NewStyle().
 			Foreground(ColorError).
 			Bold(true)
 
-	// WarningStyle - yellow, bold for warnings
 	WarningStyle = lipgloss.NewStyle().
 			Foreground(ColorWarning).
 			Bold(true)
 
-	// InfoStyle - secondary color for info messages
 	InfoStyle = lipgloss.NewStyle().
 			Foreground(ColorSecondary)
 
-	// MutedStyle - gray for secondary information
 	MutedStyle = lipgloss.NewStyle().
 			Foreground(ColorMuted)
 
-	// HighlightStyle - primary color, bold for highlighted text
 	HighlightStyle = lipgloss.NewStyle().
 			Foreground(ColorPrimary).
 			Bold(true)
 )
 
-// Box styles for structured messages
 var (
-	// SuccessBoxStyle - green bordered box for success messages
 	SuccessBoxStyle = lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
 			BorderForeground(ColorSuccess).
 			Padding(0, 1).
 			Margin(1, 0)
 
-	// ErrorBoxStyle - red bordered box for error messages
 	ErrorBoxStyle = lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
 			BorderForeground(ColorError).
 			Padding(0, 1).
 			Margin(1, 0)
 
-	// WarningBoxStyle - yellow bordered box for warnings
 	WarningBoxStyle = lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
 			BorderForeground(ColorWarning).
 			Padding(0, 1).
 			Margin(1, 0)
 
-	// InfoBoxStyle - primary bordered box for info
 	InfoBoxStyle = lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
 			BorderForeground(ColorPrimary).
@@ -110,12 +100,9 @@ var (
 			Margin(1, 0)
 )
 
-// Table border styles
 var (
-	// RoundedBorder - modern rounded border for tables
 	RoundedBorder = lipgloss.RoundedBorder()
 
-	// NoBorder - no border for compact tables
 	NoBorder = lipgloss.Border{}
 )
 

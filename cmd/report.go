@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/fr-son/tt/internal/model"
@@ -65,12 +66,61 @@ func splitIntoPeriods(start, end time.Time, monthly bool) []struct{ start, end t
 	return periods
 }
 
+func renderPeriod(report *model.ProjectReport, period struct{ start, end time.Time }, weekly, monthly bool) string {
+	var parts []string
+
+	if monthly {
+		parts = append(parts, styles.SubHeader(fmt.Sprintf("Month: %s", period.start.Format("January 2006"))))
+	} else {
+		parts = append(parts, styles.SubHeader(fmt.Sprintf("Week: %s to %s",
+			period.start.Format("2006-01-02"),
+			period.end.Format("2006-01-02"))))
+	}
+
+	table := styles.NewStyledTable()
+	table.Headers("Metric", "Value")
+
+	targetStr := styles.FormatDurationSimple(report.TargetDuration)
+	if report.TargetDuration == 0 {
+		targetStr = styles.MutedStyle.Render("N/A")
+	}
+
+	table.Row("Target Duration", targetStr)
+	table.Row("Tracked Duration", styles.FormatDuration(report.TrackedDuration))
+
+	if report.TargetDuration > 0 {
+		percentage := (float64(report.TrackedDuration) / float64(report.TargetDuration)) * 100
+		table.Row("Progress", styles.FormatPercentage(percentage))
+	}
+
+	parts = append(parts, styles.RenderTable(table))
+
+	if weekly && len(report.DayBreakdowns) > 0 {
+		parts = append(parts, "")
+		parts = append(parts, styles.SubHeader("Day Breakdown"))
+
+		dayTable := styles.NewStyledTable()
+		dayTable.Headers("Day", "Duration")
+
+		for _, dayBreakdown := range report.DayBreakdowns {
+			dayName := dayBreakdown.Weekday.String()
+			durationStr := styles.FormatDuration(dayBreakdown.Duration)
+			dayTable.Row(dayName, durationStr)
+		}
+
+		parts = append(parts, styles.RenderTable(dayTable))
+	}
+
+	return strings.Join(parts, "\n")
+}
+
 func newReportCmd() *cobra.Command {
 	var projectName string
 	var startDate string
 	var endDate string
 	var monthly bool
 	var weekly bool
+	var columnCount int
 
 	cmd := &cobra.Command{
 		Use:   "report",
@@ -130,7 +180,8 @@ func newReportCmd() *cobra.Command {
 			}
 			fmt.Println()
 
-			for i, period := range periods {
+			var renderedPeriods []string
+			for _, period := range periods {
 				queryEnd := period.end.Add(1 * time.Second)
 
 				var report *model.ProjectReport
@@ -145,52 +196,21 @@ func newReportCmd() *cobra.Command {
 					return err
 				}
 
-				if monthly {
-					fmt.Println(styles.SubHeader(fmt.Sprintf("Month: %s", period.start.Format("January 2006"))))
-				} else {
-					fmt.Println(styles.SubHeader(fmt.Sprintf("Week: %s to %s",
-						period.start.Format("2006-01-02"),
-						period.end.Format("2006-01-02"))))
-				}
-
-				table := styles.NewStyledTable()
-				table.Headers("Metric", "Value")
-
-				targetStr := styles.FormatDurationSimple(report.TargetDuration)
-				if report.TargetDuration == 0 {
-					targetStr = styles.MutedStyle.Render("N/A")
-				}
-
-				table.Row("Target Duration", targetStr)
-				table.Row("Tracked Duration", styles.FormatDuration(report.TrackedDuration))
-
-				if report.TargetDuration > 0 {
-					percentage := (float64(report.TrackedDuration) / float64(report.TargetDuration)) * 100
-					table.Row("Progress", styles.FormatPercentage(percentage))
-				}
-
-				fmt.Println(styles.RenderTable(table))
-
-				if weekly && len(report.DayBreakdowns) > 0 {
-					fmt.Println()
-					fmt.Println(styles.SubHeader("Day Breakdown:"))
-
-					dayTable := styles.NewStyledTable()
-					dayTable.Headers("Day", "Duration")
-
-					for _, dayBreakdown := range report.DayBreakdowns {
-						dayName := dayBreakdown.Weekday.String()
-						durationStr := styles.FormatDuration(dayBreakdown.Duration)
-						dayTable.Row(dayName, durationStr)
-					}
-
-					fmt.Println(styles.RenderTable(dayTable))
-				}
-
-				if i < len(periods)-1 {
-					fmt.Println()
-				}
+				rendered := renderPeriod(report, period, weekly, monthly)
+				renderedPeriods = append(renderedPeriods, rendered)
 			}
+
+			// Determine column layout
+			termWidth := styles.GetTerminalWidth()
+			contentWidth := styles.MinColumnWidth
+			if len(renderedPeriods) > 0 {
+				contentWidth = styles.MeasureContent(renderedPeriods[0])
+			}
+
+			columns := styles.CalculateColumnCount(termWidth, contentWidth, columnCount)
+
+			columnsOutput := styles.RenderColumnsInRows(renderedPeriods, columns)
+			fmt.Println(columnsOutput)
 
 			if len(periods) > 1 {
 				var totalTracked time.Duration
@@ -238,6 +258,7 @@ func newReportCmd() *cobra.Command {
 	cmd.Flags().StringVar(&endDate, "end", "", "End date (YYYY-MM-DD)")
 	cmd.Flags().BoolVarP(&weekly, "weekly", "w", false, "Group report by weeks (default)")
 	cmd.Flags().BoolVarP(&monthly, "monthly", "m", false, "Group report by months")
+	cmd.Flags().IntVarP(&columnCount, "columns", "c", 0, "Number of columns (0=auto)")
 
 	return cmd
 }

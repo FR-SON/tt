@@ -1,5 +1,3 @@
-.PHONY: build install dev release clean test
-
 # Development build (database in executable directory)
 dev:
 	go build -o tt .

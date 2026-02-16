@@ -7,16 +7,35 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fr-son/tt/internal/formatter"
 	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
 )
 
+// Command display constants
+const (
+	defaultEntryLimit   = 10
+	defaultSelectHeight = 10
+)
+
 func newEntryCmd() *cobra.Command {
+	var interactive bool
+	var projectName string
+
 	entryCmd := &cobra.Command{
 		Use:   "entry",
 		Short: "Manage time entries",
 		Long:  `List, edit, and delete time tracking entries.`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if interactive {
+				return runInteractiveMode(projectName)
+			}
+			return cmd.Help()
+		},
 	}
+
+	entryCmd.Flags().BoolVarP(&interactive, "interactive", "i", false, "Launch interactive mode for entry management")
+	entryCmd.Flags().StringVarP(&projectName, "project", "p", "", "Filter entries by project name (interactive mode only)")
 
 	entryCmd.AddCommand(newEntryListCmd())
 	entryCmd.AddCommand(newEntryDeleteCmd())
@@ -49,16 +68,15 @@ func newEntryListCmd() *cobra.Command {
 
 			for _, entry := range entries {
 				weekday := entry.StartTime.Weekday().String()[:3]
-				date := entry.StartTime.Format("2006-01-02")
-				startTime := entry.StartTime.Format("15:04")
+				date := entry.StartTime.Format(formatter.DateOnlyFormat)
+				startTime := entry.StartTime.Format(formatter.TimeOnlyFormat)
 
 				var endTime string
 				var duration string
 
 				if entry.EndTime != nil {
-					endTime = entry.EndTime.Format("15:04")
-					dur := entry.EndTime.Sub(entry.StartTime)
-					duration = styles.FormatDurationSimple(dur)
+					endTime = entry.EndTime.Format(formatter.TimeOnlyFormat)
+					duration = formatter.FormatDuration(entry.StartTime, entry.EndTime)
 				} else {
 					endTime = styles.WarningStyle.Render("active")
 					duration = styles.MutedStyle.Render("-")
@@ -80,7 +98,7 @@ func newEntryListCmd() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().IntVarP(&limit, "limit", "l", 10, "Number of entries to display")
+	cmd.Flags().IntVarP(&limit, "limit", "l", defaultEntryLimit, "Number of entries to display")
 	cmd.Flags().StringVarP(&projectName, "project", "p", "", "Filter entries by project name")
 
 	return cmd
@@ -103,9 +121,9 @@ func newEntryDeleteCmd() *cobra.Command {
 				return err
 			}
 
-			warningMsg := fmt.Sprintf("Delete entry %d? (start: %s", entryID, entry.StartTime.Format("2006-01-02 15:04"))
+			warningMsg := fmt.Sprintf("Delete entry %d? (start: %s", entryID, entry.StartTime.Format(formatter.DateTimeFormat))
 			if entry.EndTime != nil {
-				warningMsg += fmt.Sprintf(", end: %s", entry.EndTime.Format("2006-01-02 15:04"))
+				warningMsg += fmt.Sprintf(", end: %s", entry.EndTime.Format(formatter.DateTimeFormat))
 			} else {
 				warningMsg += ", active"
 			}

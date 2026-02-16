@@ -308,11 +308,9 @@ func TestReportCommand(t *testing.T) {
 	}
 
 	// Get report for current week (default)
-	now := time.Now()
-	startOfWeek := now.AddDate(0, 0, -int(now.Weekday())+1)
-	endOfWeek := startOfWeek.AddDate(0, 0, 7)
+	start, end := getWeekBounds(time.Now())
 
-	report, err := testStore.GetProjectReport("Report Project", startOfWeek, endOfWeek)
+	report, err := testStore.GetProjectReport("Report Project", start, end)
 	if err != nil {
 		t.Fatalf("Failed to get report: %v", err)
 	}

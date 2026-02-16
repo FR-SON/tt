@@ -423,7 +423,11 @@ func TestGetProjectReport(t *testing.T) {
 	}
 
 	now := time.Now()
-	startOfWeek := now.AddDate(0, 0, -int(now.Weekday())+1) // Monday
+	weekday := int(now.Weekday())
+	if weekday == 0 {
+		weekday = 7
+	}
+	startOfWeek := now.AddDate(0, 0, -weekday+1) // Monday
 	endOfWeek := startOfWeek.AddDate(0, 0, 7)
 
 	// 1. Entry fully inside

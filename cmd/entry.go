@@ -55,7 +55,7 @@ func newEntryListCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			entries, err := store.GetLastEntries(limit, projectName)
 			if err != nil {
-				return err
+				return logicErr(cmd, err.Error())
 			}
 
 			if len(entries) == 0 {
@@ -113,12 +113,12 @@ func newEntryDeleteCmd() *cobra.Command {
 		Long:  `Delete a time entry by its ID. Requires confirmation.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if entryID == 0 {
-				return fmt.Errorf("--id flag is required")
+				return logicErr(cmd, "--id flag is required")
 			}
 
 			entry, err := store.GetEntryByID(entryID)
 			if err != nil {
-				return err
+				return logicErr(cmd, err.Error())
 			}
 
 			warningMsg := fmt.Sprintf("Delete entry %d? (start: %s", entryID, entry.StartTime.Format(formatter.DateTimeFormat))
@@ -133,7 +133,7 @@ func newEntryDeleteCmd() *cobra.Command {
 			reader := bufio.NewReader(os.Stdin)
 			response, err := reader.ReadString('\n')
 			if err != nil {
-				return fmt.Errorf("failed to read confirmation: %w", err)
+				return logicErr(cmd, fmt.Sprintf("failed to read confirmation: %s", err))
 			}
 
 			response = strings.TrimSpace(strings.ToLower(response))
@@ -143,7 +143,7 @@ func newEntryDeleteCmd() *cobra.Command {
 			}
 
 			if err := store.DeleteEntry(entryID); err != nil {
-				return err
+				return logicErr(cmd, err.Error())
 			}
 
 			fmt.Println(styles.Success(fmt.Sprintf("Entry %d deleted successfully.", entryID)))
@@ -168,11 +168,11 @@ func newEntryEditCmd() *cobra.Command {
 		Long:  `Edit the start or end time of a time entry. At least one of --start or --end must be provided.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if entryID == 0 {
-				return fmt.Errorf("--id flag is required")
+				return logicErr(cmd, "--id flag is required")
 			}
 
 			if startTimeStr == "" && endTimeStr == "" {
-				return fmt.Errorf("at least one of --start or --end must be provided")
+				return logicErr(cmd, "at least one of --start or --end must be provided")
 			}
 
 			var startTime *time.Time
@@ -181,7 +181,7 @@ func newEntryEditCmd() *cobra.Command {
 			if startTimeStr != "" {
 				parsed, err := parseTimeString(startTimeStr)
 				if err != nil {
-					return fmt.Errorf("invalid start time: %w", err)
+					return logicErr(cmd, fmt.Sprintf("invalid start time: %s", err))
 				}
 				startTime = &parsed
 			}
@@ -189,13 +189,13 @@ func newEntryEditCmd() *cobra.Command {
 			if endTimeStr != "" {
 				parsed, err := parseTimeString(endTimeStr)
 				if err != nil {
-					return fmt.Errorf("invalid end time: %w", err)
+					return logicErr(cmd, fmt.Sprintf("invalid end time: %s", err))
 				}
 				endTime = &parsed
 			}
 
 			if err := store.UpdateEntryTimes(entryID, startTime, endTime); err != nil {
-				return err
+				return logicErr(cmd, err.Error())
 			}
 
 			fmt.Println(styles.Success(fmt.Sprintf("Entry %d updated successfully.", entryID)))

@@ -20,7 +20,8 @@ var (
 var store *database.Store
 
 var rootCmd = &cobra.Command{
-	Use:   "timetrack",
+	Use:          "timetrack",
+	SilenceErrors: true,
 	Short: "A CLI tool for tracking time spent on projects",
 	Long:  `timetrack is a command-line application that helps you track time spent on various projects.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -30,7 +31,6 @@ var rootCmd = &cobra.Command{
 
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "Error: %s\n", err)
 		os.Exit(1)
 	}
 }

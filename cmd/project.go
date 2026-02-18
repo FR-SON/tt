@@ -32,7 +32,7 @@ func newProjectCmd() *cobra.Command {
 		Long:  `Add a new project to the time tracker with an optional weekly target duration.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if flags.Name == "" {
-				return fmt.Errorf("project name cannot be empty")
+				return logicErr(cmd, "project name cannot be empty")
 			}
 
 			var target time.Duration
@@ -40,7 +40,7 @@ func newProjectCmd() *cobra.Command {
 				var err error
 				target, err = time.ParseDuration(flags.Target)
 				if err != nil {
-					return fmt.Errorf("invalid target duration: %w\n(e.g., '40h', '7.5h', '1h30m')", err)
+					return logicErr(cmd, fmt.Sprintf("invalid target duration: %s\n(e.g., '40h', '7.5h', '1h30m')", err))
 				}
 			}
 
@@ -50,7 +50,7 @@ func newProjectCmd() *cobra.Command {
 			}
 
 			if err := store.CreateProject(project); err != nil {
-				return err
+				return logicErr(cmd, err.Error())
 			}
 
 			fmt.Println(styles.Success(fmt.Sprintf("Successfully added project: %s", project.Name)))
@@ -72,7 +72,7 @@ func newProjectCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			projects, err := store.GetAllProjects()
 			if err != nil {
-				return err
+				return logicErr(cmd, err.Error())
 			}
 
 			if len(projects) == 0 {
@@ -107,12 +107,12 @@ func newProjectCmd() *cobra.Command {
 		Long:  `Deletes a project and all its associated time entries.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if deleteFlags.Name == "" {
-				return fmt.Errorf("project name cannot be empty")
+				return logicErr(cmd, "project name cannot be empty")
 			}
 
 			count, err := store.CountEntriesForProject(deleteFlags.Name)
 			if err != nil {
-				return err
+				return logicErr(cmd, err.Error())
 			}
 
 			warningMsg := fmt.Sprintf("This will delete project '%s'", deleteFlags.Name)
@@ -126,7 +126,7 @@ func newProjectCmd() *cobra.Command {
 			var response string
 			_, err = fmt.Scanln(&response)
 			if err != nil {
-				return fmt.Errorf("failed to read confirmation: %w", err)
+				return logicErr(cmd, fmt.Sprintf("failed to read confirmation: %s", err))
 			}
 
 			response = strings.ToLower(strings.TrimSpace(response))
@@ -136,7 +136,7 @@ func newProjectCmd() *cobra.Command {
 			}
 
 			if err := store.DeleteProject(deleteFlags.Name); err != nil {
-				return err
+				return logicErr(cmd, err.Error())
 			}
 
 			fmt.Println(styles.Success(fmt.Sprintf("Successfully deleted project '%s'.", deleteFlags.Name)))
@@ -157,12 +157,12 @@ func newProjectCmd() *cobra.Command {
 		Long:  `Updates the name and/or weekly target of an existing project.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if editFlags.Name == "" {
-				return fmt.Errorf("project name cannot be empty")
+				return logicErr(cmd, "project name cannot be empty")
 			}
 
 			// Check if at least one update field is provided
 			if editFlags.NewName == "" && editFlags.Target == "" {
-				return fmt.Errorf("at least one of --new-name or --target must be provided")
+				return logicErr(cmd, "at least one of --new-name or --target must be provided")
 			}
 
 			var newName *string
@@ -175,16 +175,16 @@ func newProjectCmd() *cobra.Command {
 			if editFlags.Target != "" {
 				parsedTarget, err := time.ParseDuration(editFlags.Target)
 				if err != nil {
-					return fmt.Errorf("invalid target duration: %w\n(e.g., '40h', '7.5h', '1h30m')", err)
+					return logicErr(cmd, fmt.Sprintf("invalid target duration: %s\n(e.g., '40h', '7.5h', '1h30m')", err))
 				}
 				target = &parsedTarget
 			}
 
 			if err := store.UpdateProject(editFlags.Name, newName, target); err != nil {
 				if strings.Contains(err.Error(), "UNIQUE") {
-					return fmt.Errorf("a project with name '%s' already exists", editFlags.NewName)
+					return logicErr(cmd, fmt.Sprintf("a project with name '%s' already exists", editFlags.NewName))
 				}
-				return err
+				return logicErr(cmd, err.Error())
 			}
 
 			fmt.Println(styles.Success(fmt.Sprintf("Successfully updated project '%s'.", editFlags.Name)))

@@ -43,6 +43,7 @@ tt report -p website-redesign
 - [Uninstalling](#uninstalling)
 - [Examples](#examples)
 - [Testing](#testing)
+- [Shell Completion](#shell-completion)
 - [Development](#development)
 - [Troubleshooting](#troubleshooting)
 
@@ -426,6 +427,15 @@ just test
 just test-verbose
 ```
 
+
+## Shell Completion
+
+`tt` supports autocompletion for **bash**, **zsh**, **fish**, and **PowerShell** via the built-in `completion` command. Run the following to get shell-specific setup instructions:
+
+```bash
+tt completion --help        # list supported shells
+tt completion <shell> --help  # full instructions for your shell
+```
 
 ## Troubleshooting
 

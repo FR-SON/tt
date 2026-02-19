@@ -43,6 +43,7 @@ tt report -p website-redesign
 - [Uninstalling](#uninstalling)
 - [Examples](#examples)
 - [Testing](#testing)
+- [Shell Completion](#shell-completion)
 - [Development](#development)
 - [Troubleshooting](#troubleshooting)
 
@@ -73,6 +74,7 @@ The tool uses SQLite for data storage, making it lightweight, portable, and requ
 
 - **Go 1.24.3 or later** (for building from source)
 - **SQLite** (embedded via modernc.org/sqlite, no separate installation needed)
+- **just** (task runner, must be installed separately — see [https://github.com/casey/just](https://github.com/casey/just))
 
 ## Installation
 
@@ -118,9 +120,8 @@ slsa-verifier verify-artifact \
 git clone https://github.com/fr-son/tt.git
 cd tt
 
-# Build release version
-just release
-sudo mv tt /usr/local/bin/
+# Install globally (creates 'tt' command)
+just install
 ```
 
 After installation, you can use `tt` from anywhere:
@@ -320,11 +321,13 @@ Reports show:
 
 ## Build Options
 
-### Using justfile
+### Using Justfile
+
+> `just` is an external tool and must be installed before use. See [https://github.com/casey/just](https://github.com/casey/just) for installation instructions.
 
 ```bash
 just dev              # Development build (local database)
-just release          # Release build (OS data directory)
+just release          # Release build (user config database)
 just install          # Install globally as 'tt' (release build)
 just test             # Run all tests
 just test-verbose     # Run tests with verbose output
@@ -456,6 +459,15 @@ just test-verbose
 ```
 
 
+## Shell Completion
+
+`tt` supports autocompletion for **bash**, **zsh**, **fish**, and **PowerShell** via the built-in `completion` command. Run the following to get shell-specific setup instructions:
+
+```bash
+tt completion --help        # list supported shells
+tt completion <shell> --help  # full instructions for your shell
+```
+
 ## Troubleshooting
 
 ### "command not found: tt"
@@ -579,7 +591,7 @@ just test
 
 ## Release Checklist
 
-- [ ] All tests pass (`make test`)
+- [ ] All tests pass (`just test`)
 - [ ] Manual CLI testing completed
 - [ ] All changes committed and pushed
 - [ ] Tag follows semver format (`vX.Y.Z`)

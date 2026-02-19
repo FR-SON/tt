@@ -6,7 +6,7 @@ A simple, efficient command-line time tracking tool built with Go. Track time sp
 
 ```bash
 # Install globally
-make install
+just install
 
 # Add a project with a weekly target
 tt project add --name "website-redesign" --target 10h
@@ -43,6 +43,7 @@ tt report -p website-redesign
 - [Uninstalling](#uninstalling)
 - [Examples](#examples)
 - [Testing](#testing)
+- [Shell Completion](#shell-completion)
 - [Development](#development)
 - [Troubleshooting](#troubleshooting)
 
@@ -73,6 +74,7 @@ The tool uses SQLite for data storage, making it lightweight, portable, and requ
 
 - **Go 1.24.3 or later** (for building from source)
 - **SQLite** (embedded via modernc.org/sqlite, no separate installation needed)
+- **just** (task runner, must be installed separately — see [https://github.com/casey/just](https://github.com/casey/just))
 
 ## Installation
 
@@ -86,7 +88,7 @@ git clone https://github.com/fr-son/tt.git
 cd tt
 
 # Install globally (creates 'tt' command)
-make install
+just install
 ```
 
 After installation, you can use `tt` from anywhere:
@@ -104,7 +106,7 @@ Use this method if you're developing features or want the database in the projec
 
 ```bash
 # Build development version
-make dev
+just dev
 
 # Run from project directory
 ./tt project list
@@ -129,8 +131,8 @@ The database location depends on how you build the application:
 
 | Build Type | Command | Database Location | Use Case |
 |------------|---------|-------------------|----------|
-| **Release** | `make install` or `go build -tags release` | `~/.config/timetrack/timetrack.db` | Regular use, global installation |
-| **Development** | `make dev` or `go build` | `.timetrack.db` (current directory) | Testing, development |
+| **Release** | `just install` or `go build -tags release` | `~/.config/timetrack/timetrack.db` | Regular use, global installation |
+| **Development** | `just dev` or `go build` | `.timetrack.db` (current directory) | Testing, development |
 
 ### Why Two Locations?
 
@@ -289,17 +291,19 @@ Reports show:
 
 ## Build Options
 
-### Using Makefile
+### Using Justfile
+
+> `just` is an external tool and must be installed before use. See [https://github.com/casey/just](https://github.com/casey/just) for installation instructions.
 
 ```bash
-make dev              # Development build (local database)
-make release          # Release build (user config database)
-make install          # Install globally as 'tt' (release build)
-make test             # Run all tests
-make test-verbose     # Run tests with verbose output
-make clean            # Remove built binaries
-make uninstall        # Remove 'tt' command only
-make full-uninstall   # Remove 'tt' command AND database
+just dev              # Development build (local database)
+just release          # Release build (user config database)
+just install          # Install globally as 'tt' (release build)
+just test             # Run all tests
+just test-verbose     # Run tests with verbose output
+just clean            # Remove built binaries
+just uninstall        # Remove 'tt' command only
+just full-uninstall   # Remove 'tt' command AND database
 ```
 
 ### Manual Building
@@ -320,7 +324,7 @@ go install -tags release
 ### Remove Binary Only
 
 ```bash
-make uninstall
+just uninstall
 ```
 
 Removes the `tt` command from `$(go env GOPATH)/bin`. Your time tracking data remains intact.
@@ -328,7 +332,7 @@ Removes the `tt` command from `$(go env GOPATH)/bin`. Your time tracking data re
 ### Complete Removal
 
 ```bash
-make full-uninstall
+just full-uninstall
 ```
 
 Removes both:
@@ -417,12 +421,21 @@ tt status
 
 ```bash
 # All tests
-make test
+just test
 
 # Verbose output
-make test-verbose
+just test-verbose
 ```
 
+
+## Shell Completion
+
+`tt` supports autocompletion for **bash**, **zsh**, **fish**, and **PowerShell** via the built-in `completion` command. Run the following to get shell-specific setup instructions:
+
+```bash
+tt completion --help        # list supported shells
+tt completion <shell> --help  # full instructions for your shell
+```
 
 ## Troubleshooting
 
@@ -537,14 +550,14 @@ This builds artifacts but doesn't create a GitHub release.
 ## Testing Before Release
 
 ```bash
-make dev
+just dev
 ./timetracking version
-make test
+just test
 ```
 
 ## Release Checklist
 
-- [ ] All tests pass (`make test`)
+- [ ] All tests pass (`just test`)
 - [ ] Manual CLI testing completed
 - [ ] All changes committed and pushed
 - [ ] Tag follows semver format (`vX.Y.Z`)

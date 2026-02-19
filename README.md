@@ -80,7 +80,40 @@ The tool uses SQLite for data storage, making it lightweight, portable, and requ
 
 ### Standard Installation
 
-This is the recommended method for regular use. It installs the `tt` command globally and stores the database in your user `.config` directory.
+#### Download Pre-built Binary (Recommended)
+
+Download the latest release from [GitHub Releases](https://github.com/fr-son/tt/releases/latest).
+Use the GitHub CLI, browser UI, or direct `curl` commands to get the appropriate binary for your platform:
+
+```bash
+# Linux (AMD64)
+curl -LO https://github.com/fr-son/tt/releases/latest/download/tt-linux-amd64
+chmod +x tt-linux-amd64
+sudo mv tt-linux-amd64 /usr/local/bin/tt
+```
+
+For other platforms, choose the appropriate binary:
+- `tt-linux-amd64` / `tt-linux-arm64`
+- `tt-darwin-amd64` / `tt-darwin-arm64` (macOS)
+- `tt-windows-amd64.exe` / `tt-windows-arm64.exe`
+
+#### Verify the Download (Recommended)
+
+```bash
+# Install slsa-verifier
+go install github.com/slsa-framework/slsa-verifier/v2/cli/slsa-verifier@latest
+
+# Download provenance file alongside the binary
+curl -LO https://github.com/fr-son/tt/releases/latest/download/tt-linux-amd64.intoto.jsonl
+
+# Verify
+slsa-verifier verify-artifact \
+  --provenance-path tt-linux-amd64.intoto.jsonl \
+  --source-uri github.com/fr-son/tt \
+  tt-linux-amd64
+```
+
+#### Build from Source
 
 ```bash
 # Clone the repository
@@ -98,7 +131,7 @@ tt project list
 tt status
 ```
 
-**Database Location**: `~/.config/timetrack/timetrack.db`
+**Database Location**: see [Database Location](#database-location)
 
 ### Development Installation
 
@@ -112,18 +145,7 @@ just dev
 ./tt project list
 ```
 
-**Database Location**: `.timetrack.db` (in the current directory)
-
-### Manual Installation
-
-```bash
-# For release version (global database)
-go build -tags release -o tt .
-sudo mv tt /usr/local/bin/
-
-# For development version (local database)
-go build -o tt .
-```
+**Database Location**: `.tt.db` (next to the binary)
 
 ## Database Location
 
@@ -131,8 +153,16 @@ The database location depends on how you build the application:
 
 | Build Type | Command | Database Location | Use Case |
 |------------|---------|-------------------|----------|
-| **Release** | `just install` or `go build -tags release` | `~/.config/timetrack/timetrack.db` | Regular use, global installation |
-| **Development** | `just dev` or `go build` | `.timetrack.db` (current directory) | Testing, development |
+| **Release** | `just install` or `go build -tags release` | see platform table below | Regular use, global installation |
+| **Development** | `just dev` or `go build` | `.tt.db` (next to binary) | Testing, development |
+
+**Release database location by platform:**
+
+| Platform | Release Database |
+|---|---|
+| Linux | `~/.local/share/tt/tt.db` |
+| macOS | `~/Library/Application Support/tt/tt.db` |
+| Windows | `%LOCALAPPDATA%\tt\tt.db` |
 
 ### Why Two Locations?
 
@@ -337,7 +367,7 @@ just full-uninstall
 
 Removes both:
 - The `tt` binary
-- The release database (`~/.config/timetrack/` directory)
+- The release database directory
 
 **Warning**: This deletes all your time tracking data permanently.
 
@@ -345,13 +375,14 @@ Removes both:
 
 ```bash
 # Remove binary
-rm $(go env GOPATH)/bin/tt
+rm $(go env GOPATH)/bin/tt # this is an example path, adjust if you installed elsewhere
 
-# Remove release database
-rm -rf ~/.config/timetrack/
+# Remove release database (platform-specific)
+rm -rf ~/.local/share/tt/           # Linux
+rm -rf ~/Library/Application\ Support/tt/  # macOS
 
 # Remove development database (if in project directory)
-rm .timetrack.db
+rm .tt.db
 ```
 
 ## Examples
@@ -468,14 +499,17 @@ killall tt
 Verify which database is being used:
 
 ```bash
-# Release build should show ~/.config/timetrack/
+# Release build uses platform-specific XDG data directory
 tt project list
 
-# Check if database exists
-ls -la ~/.config/timetrack/timetrack.db
+# Check if database exists (Linux)
+ls -la ~/.local/share/tt/tt.db
+
+# Check if database exists (macOS)
+ls -la ~/Library/Application\ Support/tt/tt.db
 
 # For dev build
-ls -la .timetrack.db
+ls -la .tt.db
 ```
 
 ### Duration Parsing Errors
@@ -551,7 +585,7 @@ This builds artifacts but doesn't create a GitHub release.
 
 ```bash
 just dev
-./timetracking version
+./tt version
 just test
 ```
 

@@ -20,10 +20,10 @@ var (
 var store *database.Store
 
 var rootCmd = &cobra.Command{
-	Use:          "timetrack",
+	Use:          "tt",
 	SilenceErrors: true,
 	Short: "A CLI tool for tracking time spent on projects",
-	Long:  `timetrack is a command-line application that helps you track time spent on various projects.`,
+	Long:  `tt is a command-line application that helps you track time spent on various projects.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
@@ -52,7 +52,7 @@ func newVersionCmd() *cobra.Command {
 		Use:   "version",
 		Short: "Print version information",
 		Run: func(cmd *cobra.Command, args []string) {
-			fmt.Printf("timetrack version %s\n", Version)
+			fmt.Printf("tt version %s\n", Version)
 			fmt.Printf("  commit: %s\n", Commit)
 			fmt.Printf("  built: %s\n", CommitDate)
 			fmt.Printf("  tree state: %s\n", TreeState)

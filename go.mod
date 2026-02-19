@@ -3,6 +3,7 @@ module github.com/fr-son/tt
 go 1.24.3
 
 require (
+	github.com/adrg/xdg v0.5.3
 	github.com/charmbracelet/huh v0.8.0
 	github.com/charmbracelet/lipgloss v1.1.0
 	github.com/charmbracelet/log v0.4.2

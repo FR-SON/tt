@@ -18,7 +18,7 @@ func initDatabase() {
 		os.Exit(1)
 	}
 	exeDir := filepath.Dir(exePath)
-	dbPath := filepath.Join(exeDir, ".timetrack.db")
+	dbPath := filepath.Join(exeDir, ".tt.db")
 	logger.Log.Debugf("Using development database at: %s", dbPath)
 
 	s, err := database.NewStore(dbPath)

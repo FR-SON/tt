@@ -11,7 +11,7 @@ import (
 func setupTestDB(t *testing.T) (*Store, func()) {
 	t.Helper()
 
-	tmpFile, err := os.CreateTemp("", "test_timetrack_*.db")
+	tmpFile, err := os.CreateTemp("", "test_tt_*.db")
 	if err != nil {
 		t.Fatalf("Failed to create temp file: %v", err)
 	}

@@ -13,12 +13,12 @@ import (
 func setupTestStore(t *testing.T) (*database.Store, func()) {
 	t.Helper()
 
-	tmpDir, err := os.MkdirTemp("", "timetrack_test_*")
+	tmpDir, err := os.MkdirTemp("", "tt_test_*")
 	if err != nil {
 		t.Fatalf("Failed to create temp dir: %v", err)
 	}
 
-	dbPath := filepath.Join(tmpDir, ".timetrack.db")
+	dbPath := filepath.Join(tmpDir, ".tt.db")
 	testStore, err := database.NewStore(dbPath)
 	if err != nil {
 		os.RemoveAll(tmpDir)

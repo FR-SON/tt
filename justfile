@@ -2,7 +2,7 @@
 dev:
 	go build -o tt .
 
-# Release build (database in ~/.config/timetrack/)
+# Release build (database in OS data directory, e.g. ~/.local/share/tt/ on Linux)
 release:
 	go build -tags release -o tt .
 
@@ -26,7 +26,7 @@ clean:
 # Clean up built binaries and development database
 full-clean: clean
 	@echo "Removing development database..."
-	rm -f .timetrack.db
+	rm -f .tt.db
 
 # Uninstall binary from GOPATH/bin
 uninstall:
@@ -35,5 +35,5 @@ uninstall:
 # Uninstall binary and remove release database
 full-uninstall: uninstall
 	@echo "Removing release database..."
-	rm -rf ~/.config/timetrack
+	rm -rf ~/Library/Application\ Support/tt #mac os path,  on Linux: ~/.local/share/tt;  on Windows: %LOCALAPPDATA%\tt
 	@echo "Uninstall complete. Binary and database removed."

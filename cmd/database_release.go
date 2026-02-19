@@ -5,26 +5,18 @@ package cmd
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 
+	"github.com/adrg/xdg"
 	"github.com/fr-son/tt/internal/database"
 	"github.com/fr-son/tt/internal/logger"
 )
 
 func initDatabase() {
-	homeDir, err := os.UserHomeDir()
+	dbPath, err := xdg.DataFile("tt/tt.db")
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Failed to get user home directory: %s\n", err)
+		fmt.Fprintf(os.Stderr, "Failed to determine database path: %s\n", err)
 		os.Exit(1)
 	}
-
-	configDir := filepath.Join(homeDir, ".config", "timetrack")
-	if err := os.MkdirAll(configDir, 0755); err != nil {
-		fmt.Fprintf(os.Stderr, "Failed to create config directory: %s\n", err)
-		os.Exit(1)
-	}
-
-	dbPath := filepath.Join(configDir, "timetrack.db")
 	logger.Log.Debugf("Using release database at: %s", dbPath)
 
 	s, err := database.NewStore(dbPath)

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -22,12 +23,22 @@ func NewStore(dataSourceName string) (*Store, error) {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
 
+	db.SetMaxOpenConns(1)
+
 	if err := db.Ping(); err != nil {
 		return nil, fmt.Errorf("failed to connect to database: %w", err)
 	}
 
 	if _, err := db.Exec("PRAGMA foreign_keys = ON"); err != nil {
 		return nil, fmt.Errorf("failed to enable foreign keys: %w", err)
+	}
+
+	var journalMode string
+	if err := db.QueryRow("PRAGMA journal_mode = WAL").Scan(&journalMode); err != nil {
+		return nil, fmt.Errorf("failed to set WAL journal mode: %w", err)
+	}
+	if journalMode != "wal" {
+		return nil, fmt.Errorf("failed to set WAL journal mode: got %q", journalMode)
 	}
 
 	return &Store{db: db}, nil
@@ -239,7 +250,6 @@ func (s *Store) CountEntriesForProject(name string) (int, error) {
 }
 
 func (s *Store) DeleteProject(name string) error {
-	// Check if project exists
 	_, err := s.getProjectByName(name)
 	if err != nil {
 		return err
@@ -254,13 +264,11 @@ func (s *Store) DeleteProject(name string) error {
 }
 
 func (s *Store) UpdateProject(oldName string, newName *string, weeklyTarget *time.Duration) error {
-	// Check if project exists
 	_, err := s.getProjectByName(oldName)
 	if err != nil {
 		return err
 	}
 
-	// Build dynamic update query
 	updates := []string{}
 	args := []interface{}{}
 
@@ -278,15 +286,9 @@ func (s *Store) UpdateProject(oldName string, newName *string, weeklyTarget *tim
 		return fmt.Errorf("no fields to update")
 	}
 
-	// Add WHERE clause parameter
 	args = append(args, oldName)
 
-	query := fmt.Sprintf("UPDATE projects SET %s WHERE name = ?", updates[0])
-
-	if len(updates) > 1 {
-		query = fmt.Sprintf("UPDATE projects SET %s, %s WHERE name = ?", updates[0], updates[1])
-	}
-
+	query := fmt.Sprintf("UPDATE projects SET %s WHERE name = ?", strings.Join(updates, ", "))
 	_, err = s.db.Exec(query, args...)
 	if err != nil {
 		return fmt.Errorf("failed to update project '%s': %w", oldName, err)
@@ -570,11 +572,7 @@ func (s *Store) UpdateEntryTimes(id int64, startTime *time.Time, endTime *time.T
 
 	args = append(args, id)
 
-	query := fmt.Sprintf("UPDATE time_entries SET %s WHERE id = ?", updates[0])
-	if len(updates) > 1 {
-		query = fmt.Sprintf("UPDATE time_entries SET %s, %s WHERE id = ?", updates[0], updates[1])
-	}
-
+	query := fmt.Sprintf("UPDATE time_entries SET %s WHERE id = ?", strings.Join(updates, ", "))
 	_, err = s.db.Exec(query, args...)
 	if err != nil {
 		return fmt.Errorf("failed to update entry: %w", err)

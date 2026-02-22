@@ -180,6 +180,9 @@ func newReportCmd() *cobra.Command {
 			}
 			fmt.Println()
 
+			var totalTracked time.Duration
+			var totalTarget time.Duration
+
 			var renderedPeriods []string
 			for _, period := range periods {
 				queryEnd := period.end.Add(1 * time.Second)
@@ -195,6 +198,9 @@ func newReportCmd() *cobra.Command {
 				if err != nil {
 					return logicErr(cmd, err.Error())
 				}
+
+				totalTracked += report.TrackedDuration
+				totalTarget += report.TargetDuration
 
 				rendered := renderPeriod(report, period, weekly, monthly)
 				renderedPeriods = append(renderedPeriods, rendered)
@@ -213,22 +219,9 @@ func newReportCmd() *cobra.Command {
 			fmt.Println(columnsOutput)
 
 			if len(periods) > 1 {
-				var totalTracked time.Duration
-				var totalTarget time.Duration
-
 				fmt.Println()
 				fmt.Println(styles.Separator(50))
 				fmt.Println(styles.Title("SUMMARY"))
-
-				for _, period := range periods {
-					queryEnd := period.end.Add(1 * time.Second)
-					report, err := store.GetProjectReport(projectName, period.start, queryEnd)
-					if err != nil {
-						return logicErr(cmd, err.Error())
-					}
-					totalTracked += report.TrackedDuration
-					totalTarget += report.TargetDuration
-				}
 
 				summaryTable := styles.NewHighlightTable()
 				summaryTable.Headers("Metric", "Value")

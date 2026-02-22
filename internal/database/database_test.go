@@ -398,6 +398,14 @@ func TestCascadeDelete(t *testing.T) {
 	if len(projects) != 0 {
 		t.Errorf("Expected 0 projects, got %d", len(projects))
 	}
+
+	var entryCount int
+	if err := store.db.QueryRow("SELECT COUNT(*) FROM time_entries").Scan(&entryCount); err != nil {
+		t.Fatalf("Failed to count time_entries: %v", err)
+	}
+	if entryCount != 0 {
+		t.Errorf("Expected 0 time_entries after cascade delete, got %d", entryCount)
+	}
 }
 
 func TestGetProjectReport(t *testing.T) {

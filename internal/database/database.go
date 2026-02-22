@@ -337,6 +337,7 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 	var totalDuration time.Duration
 	dayDurations := make(map[time.Weekday]time.Duration)
 
+	now := time.Now()
 	for rows.Next() {
 		var startTime time.Time
 		var endTime *time.Time
@@ -350,7 +351,7 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 			effectiveStart = start
 		}
 
-		effectiveEnd := time.Now()
+		effectiveEnd := now
 		if endTime != nil {
 			effectiveEnd = *endTime
 		}

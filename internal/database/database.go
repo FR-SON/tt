@@ -270,7 +270,7 @@ func (s *Store) UpdateProject(oldName string, newName *string, weeklyTarget *tim
 	}
 
 	updates := []string{}
-	args := []interface{}{}
+	args := []any{}
 
 	if newName != nil {
 		updates = append(updates, "name = ?")
@@ -436,44 +436,18 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 }
 
 func (s *Store) GetLastEntries(limit int, projectName string) ([]model.EntryWithProject, error) {
-	var query string
-	var args []interface{}
+	query := `
+		SELECT e.id, p.name, e.start_time, e.end_time
+		FROM time_entries e
+		JOIN projects p ON e.project_id = p.id`
 
+	args := []any{}
 	if projectName != "" {
-		query = `
-			SELECT
-				e.id,
-				p.name,
-				e.start_time,
-				e.end_time
-			FROM
-				time_entries e
-			JOIN
-				projects p ON e.project_id = p.id
-			WHERE
-				p.name = ?
-			ORDER BY
-				e.start_time DESC
-			LIMIT ?
-		`
-		args = []interface{}{projectName, limit}
-	} else {
-		query = `
-			SELECT
-				e.id,
-				p.name,
-				e.start_time,
-				e.end_time
-			FROM
-				time_entries e
-			JOIN
-				projects p ON e.project_id = p.id
-			ORDER BY
-				e.start_time DESC
-			LIMIT ?
-		`
-		args = []interface{}{limit}
+		query += ` WHERE p.name = ?`
+		args = append(args, projectName)
 	}
+	query += ` ORDER BY e.start_time DESC LIMIT ?`
+	args = append(args, limit)
 
 	rows, err := s.db.Query(query, args...)
 	if err != nil {
@@ -558,7 +532,7 @@ func (s *Store) UpdateEntryTimes(id int64, startTime *time.Time, endTime *time.T
 	}
 
 	updates := []string{}
-	args := []interface{}{}
+	args := []any{}
 
 	if startTime != nil {
 		updates = append(updates, "start_time = ?")

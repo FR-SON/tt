@@ -128,10 +128,10 @@ func newReportCmd() *cobra.Command {
 		Long:  `Generate a report showing tracked time vs target for a specific project within a time range, grouped by week or month.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if projectName == "" {
-				return logicErr(cmd, "project name is required")
+				return logicErr("project name is required")
 			}
 			if weekly && monthly {
-				return logicErr(cmd, "cannot use both --weekly and --monthly flags")
+				return logicErr("cannot use both --weekly and --monthly flags")
 			}
 			if !weekly && !monthly {
 				weekly = true
@@ -145,7 +145,7 @@ func newReportCmd() *cobra.Command {
 			if startDate != "" {
 				start, err = time.Parse("2006-01-02", startDate)
 				if err != nil {
-					return logicErr(cmd, fmt.Sprintf("invalid start date format (expected YYYY-MM-DD): %s", err))
+					return logicErr(fmt.Sprintf("invalid start date format (expected YYYY-MM-DD): %s", err))
 				}
 				start = time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, start.Location())
 			} else {
@@ -159,7 +159,7 @@ func newReportCmd() *cobra.Command {
 			if endDate != "" {
 				end, err = time.Parse("2006-01-02", endDate)
 				if err != nil {
-					return logicErr(cmd, fmt.Sprintf("invalid end date format (expected YYYY-MM-DD): %s", err))
+					return logicErr(fmt.Sprintf("invalid end date format (expected YYYY-MM-DD): %s", err))
 				}
 				end = time.Date(end.Year(), end.Month(), end.Day(), 23, 59, 59, 0, end.Location())
 			} else {
@@ -196,7 +196,7 @@ func newReportCmd() *cobra.Command {
 					report, err = store.GetProjectReport(projectName, period.start, queryEnd)
 				}
 				if err != nil {
-					return logicErr(cmd, err.Error())
+					return logicErr(err.Error())
 				}
 
 				totalTracked += report.TrackedDuration

@@ -17,7 +17,7 @@ func newStatusCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			activeEntries, err := store.GetActiveEntries()
 			if err != nil {
-				return logicErr(cmd, err.Error())
+				return logicErr(err.Error())
 			}
 
 			if len(activeEntries) == 0 {

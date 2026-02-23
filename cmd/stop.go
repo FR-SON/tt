@@ -18,7 +18,7 @@ func newStopCmd() *cobra.Command {
 
 			stoppedEntry, err := store.StopEntry(projectName)
 			if err != nil {
-				return logicErr(cmd, err.Error())
+				return logicErr(err.Error())
 			}
 
 			duration := stoppedEntry.EndTime.Sub(stoppedEntry.StartTime)

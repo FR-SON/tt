@@ -1,9 +1,8 @@
 package formatter
 
 import (
+	"fmt"
 	"time"
-
-	"github.com/fr-son/tt/internal/styles"
 )
 
 // Time format constants
@@ -32,7 +31,24 @@ func FormatTimeShort(t *time.Time) string {
 // FormatDuration calculates and formats duration, or returns "active" for ongoing.
 func FormatDuration(start time.Time, end *time.Time) string {
 	if end == nil {
-		return styles.FormatDurationSimple(time.Since(start))
+		return FormatDurationSimple(time.Since(start))
 	}
-	return styles.FormatDurationSimple(end.Sub(start))
+	return FormatDurationSimple(end.Sub(start))
+}
+
+// FormatDurationSimple formats a duration without color.
+func FormatDurationSimple(d time.Duration) string {
+	d = d.Round(time.Second)
+
+	hours := int(d.Hours())
+	minutes := int(d.Minutes()) % 60
+	seconds := int(d.Seconds()) % 60
+
+	if hours > 0 {
+		return fmt.Sprintf("%dh %dm %ds", hours, minutes, seconds)
+	} else if minutes > 0 {
+		return fmt.Sprintf("%dm %ds", minutes, seconds)
+	}
+
+	return fmt.Sprintf("%ds", seconds)
 }

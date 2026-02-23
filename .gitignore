@@ -1,6 +1,5 @@
-.timetrack.db
-timetracking
 tt
+.tt.*
 
 .idea
 

@@ -61,63 +61,6 @@ func TestTextStyles(t *testing.T) {
 	}
 }
 
-func TestBoxStyles(t *testing.T) {
-	tests := []struct {
-		name  string
-		style lipgloss.Style
-	}{
-		{"SuccessBoxStyle", SuccessBoxStyle},
-		{"ErrorBoxStyle", ErrorBoxStyle},
-		{"WarningBoxStyle", WarningBoxStyle},
-		{"InfoBoxStyle", InfoBoxStyle},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			rendered := tt.style.Render("test content")
-			if rendered == "" {
-				t.Errorf("%s failed to render content", tt.name)
-			}
-		})
-	}
-}
-
-func TestTableStyleFunctions(t *testing.T) {
-	tests := []struct {
-		name string
-		fn   func() lipgloss.Style
-	}{
-		{"DefaultTableStyle", DefaultTableStyle},
-		{"CompactTableStyle", CompactTableStyle},
-		{"HighlightTableStyle", HighlightTableStyle},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			style := tt.fn()
-			rendered := style.Render("test")
-			if rendered == "" {
-				t.Errorf("%s failed to create valid style", tt.name)
-			}
-		})
-	}
-}
-
-func TestBorderStyles(t *testing.T) {
-	t.Run("RoundedBorder", func(t *testing.T) {
-		if RoundedBorder.Top == "" {
-			t.Error("RoundedBorder is not properly initialized")
-		}
-	})
-
-	t.Run("NoBorder", func(t *testing.T) {
-		// NoBorder should have empty border characters
-		if NoBorder.Top != "" || NoBorder.Bottom != "" {
-			t.Error("NoBorder should have empty border characters")
-		}
-	})
-}
-
 func TestStyleRenderingOutput(t *testing.T) {
 	testText := "Hello World"
 

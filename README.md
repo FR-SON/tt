@@ -43,6 +43,7 @@ tt report -p website-redesign
 - [Uninstalling](#uninstalling)
 - [Examples](#examples)
 - [Testing](#testing)
+- [Code Quality](#code-quality)
 - [Shell Completion](#shell-completion)
 - [Development](#development)
 - [Troubleshooting](#troubleshooting)
@@ -331,6 +332,10 @@ just release          # Release build (user config database)
 just install          # Install globally as 'tt' (release build)
 just test             # Run all tests
 just test-verbose     # Run tests with verbose output
+just fmt              # Auto-format all Go files
+just lint             # Run golangci-lint
+just check            # Run all quality checks (format + lint + test)
+just setup-hooks      # Install pre-commit hook
 just clean            # Remove built binaries
 just uninstall        # Remove 'tt' command only
 just full-uninstall   # Remove 'tt' command AND database
@@ -459,6 +464,40 @@ just test-verbose
 ```
 
 
+## Code Quality
+
+The project uses `gofmt` for formatting and `golangci-lint` for static analysis. A GitHub Actions CI pipeline runs on all pushes to `main` and pull requests, checking formatting, linting, tests, and build.
+
+### Quick Commands
+
+```bash
+just fmt          # Auto-format all Go files
+just lint         # Run golangci-lint
+just check        # Run all checks (format + lint + test)
+just setup-hooks  # Install pre-commit hook
+```
+
+### Pre-commit Hook
+
+Install the hook to run checks automatically before each commit:
+
+```bash
+just setup-hooks
+```
+
+This runs format checking, linting, and tests on every commit. Works with both standard repos and bare+worktree setups.
+
+### CI Pipeline
+
+The CI workflow (`.github/workflows/ci.yml`) runs four parallel jobs on every push to `main` and every PR:
+
+| Job | What it checks |
+|-----|----------------|
+| **fmt-check** | `gofmt` produces no diff |
+| **lint** | `golangci-lint` passes |
+| **test** | `go test ./...` passes |
+| **build** | `go build ./...` succeeds |
+
 ## Shell Completion
 
 `tt` supports autocompletion for **bash**, **zsh**, **fish**, and **PowerShell** via the built-in `completion` command. Run the following to get shell-specific setup instructions:
@@ -586,12 +625,12 @@ This builds artifacts but doesn't create a GitHub release.
 ```bash
 just dev
 ./tt version
-just test
+just check
 ```
 
 ## Release Checklist
 
-- [ ] All tests pass (`just test`)
+- [ ] All quality checks pass (`just check`)
 - [ ] Manual CLI testing completed
 - [ ] All changes committed and pushed
 - [ ] Tag follows semver format (`vX.Y.Z`)

@@ -117,43 +117,6 @@ func TestFormatDuration(t *testing.T) {
 	}
 }
 
-func TestFormatDurationSimple(t *testing.T) {
-	tests := []struct {
-		name     string
-		duration time.Duration
-		want     string
-	}{
-		{
-			name:     "Hours, minutes, seconds",
-			duration: 2*time.Hour + 30*time.Minute + 45*time.Second,
-			want:     "2h 30m 45s",
-		},
-		{
-			name:     "Minutes and seconds",
-			duration: 15*time.Minute + 30*time.Second,
-			want:     "15m 30s",
-		},
-		{
-			name:     "Only seconds",
-			duration: 45 * time.Second,
-			want:     "45s",
-		},
-		{
-			name:     "Zero duration",
-			duration: 0,
-			want:     "0s",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := FormatDurationSimple(tt.duration)
-			if result != tt.want {
-				t.Errorf("FormatDurationSimple(%v) = %q, want %q", tt.duration, result, tt.want)
-			}
-		})
-	}
-}
 
 func TestFormatPercentage(t *testing.T) {
 	tests := []struct {

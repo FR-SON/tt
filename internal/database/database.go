@@ -52,26 +52,7 @@ func (s *Store) Close() error {
 }
 
 func (s *Store) Init() error {
-	schema := `
-	CREATE TABLE IF NOT EXISTS projects (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		name TEXT NOT NULL UNIQUE,
-		weekly_target INTEGER NOT NULL DEFAULT 0
-	);
-
-	CREATE TABLE IF NOT EXISTS time_entries (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		project_id INTEGER NOT NULL,
-		start_time DATETIME NOT NULL,
-		end_time DATETIME,
-		FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
-	);
-	`
-	_, err := s.db.Exec(schema)
-	if err != nil {
-		return fmt.Errorf("failed to initialize database schema: %w", err)
-	}
-	return nil
+	return s.migrate()
 }
 
 func (s *Store) CreateProject(p *model.Project) error {
@@ -191,7 +172,7 @@ func (s *Store) GetActiveEntries() ([]model.ActiveEntry, error) {
 
 	for rows.Next() {
 		var entry model.ActiveEntry
-		if err := rows.Scan(&entry.EntryID, &entry.ProjectName, &entry.StartTime); err != nil {
+		if err := rows.Scan(&entry.ID, &entry.ProjectName, &entry.StartTime); err != nil {
 			return nil, fmt.Errorf("failed to scan active entry: %w", err)
 		}
 		entries = append(entries, entry)

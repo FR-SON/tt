@@ -92,11 +92,6 @@ func FormatDuration(d time.Duration) string {
 	return MutedStyle.Render(formatted)
 }
 
-// FormatDurationSimple formats a duration without color
-func FormatDurationSimple(d time.Duration) string {
-	return formatter.FormatDurationSimple(d)
-}
-
 // FormatPercentage formats a percentage with color coding based on value
 func FormatPercentage(val float64) string {
 	formatted := fmt.Sprintf("%.1f%%", val)

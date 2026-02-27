@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 
+	"github.com/fr-son/tt/internal/formatter"
 	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
 )
@@ -24,7 +25,7 @@ func newStopCmd() *cobra.Command {
 			duration := stoppedEntry.EndTime.Sub(stoppedEntry.StartTime)
 
 			fmt.Println(styles.Success(fmt.Sprintf("Stopped tracking for project: %s", projectName)))
-			fmt.Println(styles.Highlight("Duration", styles.FormatDurationSimple(duration)))
+			fmt.Println(styles.Highlight("Duration", formatter.FormatDurationSimple(duration)))
 
 			return nil
 		},

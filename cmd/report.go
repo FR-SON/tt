@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fr-son/tt/internal/formatter"
 	"github.com/fr-son/tt/internal/model"
 	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
@@ -80,7 +81,7 @@ func renderPeriod(report *model.ProjectReport, period struct{ start, end time.Ti
 	table := styles.NewStyledTable()
 	table.Headers("Metric", "Value")
 
-	targetStr := styles.FormatDurationSimple(report.TargetDuration)
+	targetStr := formatter.FormatDurationSimple(report.TargetDuration)
 	if report.TargetDuration == 0 {
 		targetStr = styles.MutedStyle.Render("N/A")
 	}
@@ -226,7 +227,7 @@ func newReportCmd() *cobra.Command {
 				summaryTable := styles.NewHighlightTable()
 				summaryTable.Headers("Metric", "Value")
 
-				targetStr := styles.FormatDurationSimple(totalTarget)
+				targetStr := formatter.FormatDurationSimple(totalTarget)
 				if totalTarget == 0 {
 					targetStr = styles.MutedStyle.Render("N/A")
 				}

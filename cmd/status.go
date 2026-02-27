@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/fr-son/tt/internal/formatter"
 	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
 )
@@ -37,7 +38,7 @@ func newStatusCmd() *cobra.Command {
 				table.Row(
 					styles.Bold(entry.ProjectName),
 					startTimeStr,
-					styles.Timer(styles.FormatDurationSimple(duration)),
+					styles.Timer(formatter.FormatDurationSimple(duration)),
 				)
 			}
 

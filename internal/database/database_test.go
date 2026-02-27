@@ -1,6 +1,7 @@
 package database
 
 import (
+	"database/sql"
 	"os"
 	"strings"
 	"testing"
@@ -30,7 +31,7 @@ func setupTestDB(t *testing.T) (*Store, func()) {
 	}
 
 	cleanup := func() {
-		store.db.Close()
+		store.Close()
 		os.Remove(tmpFile.Name())
 	}
 
@@ -521,9 +522,6 @@ func TestGetProjectReport(t *testing.T) {
 	// Actually, the function uses time.Now() for effectiveEnd of active entries.
 	// So it should be around 1 hour.
 
-	// Wait a bit to ensure duration > 0
-	time.Sleep(10 * time.Millisecond)
-
 	// We need to account for the other entries we added earlier?
 	// The window is now-2h to now+2h.
 	// The previous entries were around startOfWeek/endOfWeek.
@@ -556,6 +554,14 @@ func TestGetProjectReport(t *testing.T) {
 
 	if report2.TrackedDuration < 59*time.Minute || report2.TrackedDuration > 61*time.Minute {
 		t.Errorf("Expected approx 1 hour, got %v", report2.TrackedDuration)
+	}
+}
+
+func insertTestEntry(t *testing.T, db *sql.DB, projectID int64, start, end time.Time) {
+	t.Helper()
+	_, err := db.Exec("INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)", projectID, start, end)
+	if err != nil {
+		t.Fatalf("insertTestEntry: %v", err)
 	}
 }
 

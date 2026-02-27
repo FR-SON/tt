@@ -104,4 +104,3 @@ func FormatPercentage(val float64) string {
 
 	return WarningStyle.Render(formatted)
 }
-

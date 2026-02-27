@@ -22,8 +22,8 @@ var store *database.Store
 var rootCmd = &cobra.Command{
 	Use:           "tt",
 	SilenceErrors: true,
-	Short: "A CLI tool for tracking time spent on projects",
-	Long:  `tt is a command-line application that helps you track time spent on various projects.`,
+	Short:         "A CLI tool for tracking time spent on projects",
+	Long:          `tt is a command-line application that helps you track time spent on various projects.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},

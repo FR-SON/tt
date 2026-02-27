@@ -117,7 +117,6 @@ func TestFormatDuration(t *testing.T) {
 	}
 }
 
-
 func TestFormatPercentage(t *testing.T) {
 	tests := []struct {
 		name     string

@@ -489,14 +489,12 @@ This runs format checking, linting, and tests on every commit. Works with both s
 
 ### CI Pipeline
 
-The CI workflow (`.github/workflows/ci.yml`) runs four parallel jobs on every push to `main` and every PR:
+The CI workflow (`.github/workflows/ci.yml`) runs on every push to `main` and every PR, checking:
 
-| Job | What it checks |
-|-----|----------------|
-| **fmt-check** | `gofmt` produces no diff |
-| **lint** | `golangci-lint` passes |
-| **test** | `go test ./...` passes |
-| **build** | `go build ./...` succeeds |
+1. `gofmt` produces no diff
+2. `golangci-lint` passes
+3. `go test ./...` passes
+4. `go build ./...` succeeds
 
 ## Shell Completion
 

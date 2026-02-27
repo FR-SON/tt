@@ -1,0 +1,32 @@
+#!/bin/sh
+set -e
+
+echo "Running pre-commit checks..."
+
+# Check formatting
+echo "Checking formatting..."
+UNFORMATTED=$(gofmt -l .)
+if [ -n "$UNFORMATTED" ]; then
+    echo "FAIL: Files need formatting (run 'just fmt'):"
+    echo "$UNFORMATTED"
+    exit 1
+fi
+echo "PASS: Formatting"
+
+# Run linter
+echo "Running linter..."
+if ! golangci-lint run; then
+    echo "FAIL: Lint errors found"
+    exit 1
+fi
+echo "PASS: Lint"
+
+# Run tests
+echo "Running tests..."
+if ! go test ./...; then
+    echo "FAIL: Tests failed"
+    exit 1
+fi
+echo "PASS: Tests"
+
+echo "All pre-commit checks passed!"

@@ -1,7 +1,6 @@
 package database
 
 import (
-	"database/sql"
 	"os"
 	"strings"
 	"testing"
@@ -296,7 +295,7 @@ func TestStartAndStopEntry(t *testing.T) {
 		t.Fatalf("StopEntry() error = %v", err)
 	}
 	if entry == nil {
-		t.Error("Expected entry to be returned")
+		t.Fatal("Expected entry to be returned")
 	}
 	if entry.EndTime == nil {
 		t.Error("Expected EndTime to be set")
@@ -510,7 +509,7 @@ func TestGetProjectReport(t *testing.T) {
 	}
 
 	// Report window: now-2h to now+2h
-	report, err = store.GetProjectReport("Report Project", now.Add(-2*time.Hour), now.Add(2*time.Hour))
+	_, err = store.GetProjectReport("Report Project", now.Add(-2*time.Hour), now.Add(2*time.Hour))
 	if err != nil {
 		t.Fatalf("GetProjectReport() error = %v", err)
 	}
@@ -554,14 +553,6 @@ func TestGetProjectReport(t *testing.T) {
 
 	if report2.TrackedDuration < 59*time.Minute || report2.TrackedDuration > 61*time.Minute {
 		t.Errorf("Expected approx 1 hour, got %v", report2.TrackedDuration)
-	}
-}
-
-func insertTestEntry(t *testing.T, db *sql.DB, projectID int64, start, end time.Time) {
-	t.Helper()
-	_, err := db.Exec("INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)", projectID, start, end)
-	if err != nil {
-		t.Fatalf("insertTestEntry: %v", err)
 	}
 }
 
@@ -1123,7 +1114,6 @@ func TestUpdateEntryTimes(t *testing.T) {
 func timePtr(t time.Time) *time.Time {
 	return &t
 }
-
 
 // Edge Case Tests
 

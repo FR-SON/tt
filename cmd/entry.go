@@ -142,7 +142,7 @@ func newEntryDeleteCmd() *cobra.Command {
 	}
 
 	cmd.Flags().Int64Var(&entryID, "id", 0, "ID of the entry to delete")
-	cmd.MarkFlagRequired("id")
+	_ = cmd.MarkFlagRequired("id")
 
 	return cmd
 }
@@ -192,7 +192,7 @@ func newEntryEditCmd() *cobra.Command {
 	cmd.Flags().Int64Var(&entryID, "id", 0, "ID of the entry to edit")
 	cmd.Flags().StringVar(&startTimeStr, "start", "", "New start time (format: '2006-01-02 15:04' or '2006-01-02T15:04:05')")
 	cmd.Flags().StringVar(&endTimeStr, "end", "", "New end time (format: '2006-01-02 15:04' or '2006-01-02T15:04:05')")
-	cmd.MarkFlagRequired("id")
+	_ = cmd.MarkFlagRequired("id")
 
 	return cmd
 }

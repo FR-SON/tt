@@ -1,0 +1,26 @@
+version: "2"
+
+run:
+  timeout: 3m
+
+linters:
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+  settings:
+    errcheck:
+      # Cleanup functions where errors are inconsequential (deferred closes, temp file removal)
+      exclude-functions:
+        - (*database/sql.Rows).Close
+        - (*database/sql.DB).Close
+        - (*os.File).Close
+        - (*github.com/fr-son/tt/internal/database.Store).Close
+        - os.Remove
+        - os.RemoveAll
+
+formatters:
+  enable:
+    - gofmt

@@ -65,7 +65,7 @@ func newProjectAddCmd() *cobra.Command {
 
 	cmd.Flags().StringVarP(&name, "name", "n", "", "Name of the project (required)")
 	cmd.Flags().StringVarP(&target, "target", "t", "", "Weekly target duration (e.g., '40h', '7.5h')")
-	cmd.MarkFlagRequired("name")
+	_ = cmd.MarkFlagRequired("name")
 
 	return cmd
 }
@@ -143,7 +143,7 @@ func newProjectDeleteCmd() *cobra.Command {
 	}
 
 	cmd.Flags().StringVarP(&name, "name", "n", "", "Name of the project to delete (required)")
-	cmd.MarkFlagRequired("name")
+	_ = cmd.MarkFlagRequired("name")
 
 	return cmd
 }
@@ -192,7 +192,7 @@ func newProjectEditCmd() *cobra.Command {
 	cmd.Flags().StringVarP(&name, "name", "n", "", "Name of the project to edit (required)")
 	cmd.Flags().StringVar(&newName, "new-name", "", "New name for the project")
 	cmd.Flags().StringVarP(&target, "target", "t", "", "New weekly target duration (e.g., '40h', '7.5h')")
-	cmd.MarkFlagRequired("name")
+	_ = cmd.MarkFlagRequired("name")
 
 	return cmd
 }

@@ -3,6 +3,7 @@ package cmd
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -296,12 +297,11 @@ func TestReportCommand(t *testing.T) {
 		t.Fatalf("Failed to create project: %v", err)
 	}
 
-	// Start and stop an entry
+	// Start and stop an entry to create a non-zero duration
 	err = testStore.StartEntry("Report Project")
 	if err != nil {
 		t.Fatalf("Failed to start entry: %v", err)
 	}
-	time.Sleep(10 * time.Millisecond) // Ensure some duration
 	_, err = testStore.StopEntry("Report Project")
 	if err != nil {
 		t.Fatalf("Failed to stop entry: %v", err)
@@ -320,5 +320,23 @@ func TestReportCommand(t *testing.T) {
 	}
 	if report.TrackedDuration == 0 {
 		t.Error("Expected tracked duration > 0")
+	}
+}
+
+func TestVersionCommand(t *testing.T) {
+	cmd := newVersionCmd()
+	if err := cmd.Execute(); err != nil {
+		t.Errorf("version command returned unexpected error: %v", err)
+	}
+}
+
+func TestReportRequiresProject(t *testing.T) {
+	cmd := newReportCmd()
+	err := cmd.Execute()
+	if err == nil {
+		t.Error("report command without --project should return error")
+	}
+	if err != nil && !strings.Contains(err.Error(), "project name is required") {
+		t.Errorf("expected 'project name is required' error, got: %v", err)
 	}
 }

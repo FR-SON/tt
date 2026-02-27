@@ -20,7 +20,7 @@ var (
 var store *database.Store
 
 var rootCmd = &cobra.Command{
-	Use:          "tt",
+	Use:           "tt",
 	SilenceErrors: true,
 	Short: "A CLI tool for tracking time spent on projects",
 	Long:  `tt is a command-line application that helps you track time spent on various projects.`,
@@ -32,6 +32,9 @@ var rootCmd = &cobra.Command{
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(1)
+	}
+	if store != nil {
+		store.Close()
 	}
 }
 
@@ -51,11 +54,12 @@ func newVersionCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
 		Short: "Print version information",
-		Run: func(cmd *cobra.Command, args []string) {
+		RunE: func(cmd *cobra.Command, args []string) error {
 			fmt.Printf("tt version %s\n", Version)
 			fmt.Printf("  commit: %s\n", Commit)
 			fmt.Printf("  built: %s\n", CommitDate)
 			fmt.Printf("  tree state: %s\n", TreeState)
+			return nil
 		},
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/fr-son/tt/internal/formatter"
 	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
 )
@@ -17,7 +18,7 @@ func newStatusCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			activeEntries, err := store.GetActiveEntries()
 			if err != nil {
-				return logicErr(cmd, err.Error())
+				return logicErr(err.Error())
 			}
 
 			if len(activeEntries) == 0 {
@@ -37,7 +38,7 @@ func newStatusCmd() *cobra.Command {
 				table.Row(
 					styles.Bold(entry.ProjectName),
 					startTimeStr,
-					styles.Timer(styles.FormatDurationSimple(duration)),
+					styles.Timer(formatter.FormatDurationSimple(duration)),
 				)
 			}
 

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fr-son/tt/internal/formatter"
 	"github.com/fr-son/tt/internal/model"
 	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
@@ -80,7 +81,7 @@ func renderPeriod(report *model.ProjectReport, period struct{ start, end time.Ti
 	table := styles.NewStyledTable()
 	table.Headers("Metric", "Value")
 
-	targetStr := styles.FormatDurationSimple(report.TargetDuration)
+	targetStr := formatter.FormatDurationSimple(report.TargetDuration)
 	if report.TargetDuration == 0 {
 		targetStr = styles.MutedStyle.Render("N/A")
 	}
@@ -128,10 +129,10 @@ func newReportCmd() *cobra.Command {
 		Long:  `Generate a report showing tracked time vs target for a specific project within a time range, grouped by week or month.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if projectName == "" {
-				return logicErr(cmd, "project name is required")
+				return logicErr("project name is required")
 			}
 			if weekly && monthly {
-				return logicErr(cmd, "cannot use both --weekly and --monthly flags")
+				return logicErr("cannot use both --weekly and --monthly flags")
 			}
 			if !weekly && !monthly {
 				weekly = true
@@ -145,7 +146,7 @@ func newReportCmd() *cobra.Command {
 			if startDate != "" {
 				start, err = time.Parse("2006-01-02", startDate)
 				if err != nil {
-					return logicErr(cmd, fmt.Sprintf("invalid start date format (expected YYYY-MM-DD): %s", err))
+					return logicErr(fmt.Sprintf("invalid start date format (expected YYYY-MM-DD): %s", err))
 				}
 				start = time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, start.Location())
 			} else {
@@ -159,7 +160,7 @@ func newReportCmd() *cobra.Command {
 			if endDate != "" {
 				end, err = time.Parse("2006-01-02", endDate)
 				if err != nil {
-					return logicErr(cmd, fmt.Sprintf("invalid end date format (expected YYYY-MM-DD): %s", err))
+					return logicErr(fmt.Sprintf("invalid end date format (expected YYYY-MM-DD): %s", err))
 				}
 				end = time.Date(end.Year(), end.Month(), end.Day(), 23, 59, 59, 0, end.Location())
 			} else {
@@ -180,6 +181,9 @@ func newReportCmd() *cobra.Command {
 			}
 			fmt.Println()
 
+			var totalTracked time.Duration
+			var totalTarget time.Duration
+
 			var renderedPeriods []string
 			for _, period := range periods {
 				queryEnd := period.end.Add(1 * time.Second)
@@ -193,8 +197,11 @@ func newReportCmd() *cobra.Command {
 					report, err = store.GetProjectReport(projectName, period.start, queryEnd)
 				}
 				if err != nil {
-					return logicErr(cmd, err.Error())
+					return logicErr(err.Error())
 				}
+
+				totalTracked += report.TrackedDuration
+				totalTarget += report.TargetDuration
 
 				rendered := renderPeriod(report, period, weekly, monthly)
 				renderedPeriods = append(renderedPeriods, rendered)
@@ -213,27 +220,14 @@ func newReportCmd() *cobra.Command {
 			fmt.Println(columnsOutput)
 
 			if len(periods) > 1 {
-				var totalTracked time.Duration
-				var totalTarget time.Duration
-
 				fmt.Println()
 				fmt.Println(styles.Separator(50))
 				fmt.Println(styles.Title("SUMMARY"))
 
-				for _, period := range periods {
-					queryEnd := period.end.Add(1 * time.Second)
-					report, err := store.GetProjectReport(projectName, period.start, queryEnd)
-					if err != nil {
-						return logicErr(cmd, err.Error())
-					}
-					totalTracked += report.TrackedDuration
-					totalTarget += report.TargetDuration
-				}
-
 				summaryTable := styles.NewHighlightTable()
 				summaryTable.Headers("Metric", "Value")
 
-				targetStr := styles.FormatDurationSimple(totalTarget)
+				targetStr := formatter.FormatDurationSimple(totalTarget)
 				if totalTarget == 0 {
 					targetStr = styles.MutedStyle.Render("N/A")
 				}

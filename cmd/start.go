@@ -18,7 +18,7 @@ func newStartCmd() *cobra.Command {
 
 			err := store.StartEntry(projectName)
 			if err != nil {
-				return logicErr(cmd, err.Error())
+				return logicErr(err.Error())
 			}
 
 			fmt.Println(styles.Success(fmt.Sprintf("Tracking started for project: %s", projectName)))

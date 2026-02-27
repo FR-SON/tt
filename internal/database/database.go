@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -22,9 +23,24 @@ func NewStore(dataSourceName string) (*Store, error) {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
 
+	db.SetMaxOpenConns(1)
+
 	if err := db.Ping(); err != nil {
 		return nil, fmt.Errorf("failed to connect to database: %w", err)
 	}
+
+	if _, err := db.Exec("PRAGMA foreign_keys = ON"); err != nil {
+		return nil, fmt.Errorf("failed to enable foreign keys: %w", err)
+	}
+
+	var journalMode string
+	if err := db.QueryRow("PRAGMA journal_mode = WAL").Scan(&journalMode); err != nil {
+		return nil, fmt.Errorf("failed to set WAL journal mode: %w", err)
+	}
+	if journalMode != "wal" {
+		return nil, fmt.Errorf("failed to set WAL journal mode: got %q", journalMode)
+	}
+
 	return &Store{db: db}, nil
 }
 
@@ -36,26 +52,7 @@ func (s *Store) Close() error {
 }
 
 func (s *Store) Init() error {
-	schema := `
-	CREATE TABLE IF NOT EXISTS projects (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		name TEXT NOT NULL UNIQUE,
-		weekly_target INTEGER NOT NULL DEFAULT 0
-	);
-
-	CREATE TABLE IF NOT EXISTS time_entries (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		project_id INTEGER NOT NULL,
-		start_time DATETIME NOT NULL,
-		end_time DATETIME,
-		FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
-	);
-	`
-	_, err := s.db.Exec(schema)
-	if err != nil {
-		return fmt.Errorf("failed to initialize database schema: %w", err)
-	}
-	return nil
+	return s.migrate()
 }
 
 func (s *Store) CreateProject(p *model.Project) error {
@@ -175,7 +172,7 @@ func (s *Store) GetActiveEntries() ([]model.ActiveEntry, error) {
 
 	for rows.Next() {
 		var entry model.ActiveEntry
-		if err := rows.Scan(&entry.EntryID, &entry.ProjectName, &entry.StartTime); err != nil {
+		if err := rows.Scan(&entry.ID, &entry.ProjectName, &entry.StartTime); err != nil {
 			return nil, fmt.Errorf("failed to scan active entry: %w", err)
 		}
 		entries = append(entries, entry)
@@ -234,7 +231,6 @@ func (s *Store) CountEntriesForProject(name string) (int, error) {
 }
 
 func (s *Store) DeleteProject(name string) error {
-	// Check if project exists
 	_, err := s.getProjectByName(name)
 	if err != nil {
 		return err
@@ -249,15 +245,13 @@ func (s *Store) DeleteProject(name string) error {
 }
 
 func (s *Store) UpdateProject(oldName string, newName *string, weeklyTarget *time.Duration) error {
-	// Check if project exists
 	_, err := s.getProjectByName(oldName)
 	if err != nil {
 		return err
 	}
 
-	// Build dynamic update query
 	updates := []string{}
-	args := []interface{}{}
+	args := []any{}
 
 	if newName != nil {
 		updates = append(updates, "name = ?")
@@ -273,15 +267,9 @@ func (s *Store) UpdateProject(oldName string, newName *string, weeklyTarget *tim
 		return fmt.Errorf("no fields to update")
 	}
 
-	// Add WHERE clause parameter
 	args = append(args, oldName)
 
-	query := fmt.Sprintf("UPDATE projects SET %s WHERE name = ?", updates[0])
-
-	if len(updates) > 1 {
-		query = fmt.Sprintf("UPDATE projects SET %s, %s WHERE name = ?", updates[0], updates[1])
-	}
-
+	query := fmt.Sprintf("UPDATE projects SET %s WHERE name = ?", strings.Join(updates, ", "))
 	_, err = s.db.Exec(query, args...)
 	if err != nil {
 		return fmt.Errorf("failed to update project '%s': %w", oldName, err)
@@ -332,6 +320,7 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 	var totalDuration time.Duration
 	dayDurations := make(map[time.Weekday]time.Duration)
 
+	now := time.Now()
 	for rows.Next() {
 		var startTime time.Time
 		var endTime *time.Time
@@ -345,7 +334,7 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 			effectiveStart = start
 		}
 
-		effectiveEnd := time.Now()
+		effectiveEnd := now
 		if endTime != nil {
 			effectiveEnd = *endTime
 		}
@@ -428,44 +417,18 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 }
 
 func (s *Store) GetLastEntries(limit int, projectName string) ([]model.EntryWithProject, error) {
-	var query string
-	var args []interface{}
+	query := `
+		SELECT e.id, p.name, e.start_time, e.end_time
+		FROM time_entries e
+		JOIN projects p ON e.project_id = p.id`
 
+	args := []any{}
 	if projectName != "" {
-		query = `
-			SELECT
-				e.id,
-				p.name,
-				e.start_time,
-				e.end_time
-			FROM
-				time_entries e
-			JOIN
-				projects p ON e.project_id = p.id
-			WHERE
-				p.name = ?
-			ORDER BY
-				e.start_time DESC
-			LIMIT ?
-		`
-		args = []interface{}{projectName, limit}
-	} else {
-		query = `
-			SELECT
-				e.id,
-				p.name,
-				e.start_time,
-				e.end_time
-			FROM
-				time_entries e
-			JOIN
-				projects p ON e.project_id = p.id
-			ORDER BY
-				e.start_time DESC
-			LIMIT ?
-		`
-		args = []interface{}{limit}
+		query += ` WHERE p.name = ?`
+		args = append(args, projectName)
 	}
+	query += ` ORDER BY e.start_time DESC LIMIT ?`
+	args = append(args, limit)
 
 	rows, err := s.db.Query(query, args...)
 	if err != nil {
@@ -550,7 +513,7 @@ func (s *Store) UpdateEntryTimes(id int64, startTime *time.Time, endTime *time.T
 	}
 
 	updates := []string{}
-	args := []interface{}{}
+	args := []any{}
 
 	if startTime != nil {
 		updates = append(updates, "start_time = ?")
@@ -564,11 +527,7 @@ func (s *Store) UpdateEntryTimes(id int64, startTime *time.Time, endTime *time.T
 
 	args = append(args, id)
 
-	query := fmt.Sprintf("UPDATE time_entries SET %s WHERE id = ?", updates[0])
-	if len(updates) > 1 {
-		query = fmt.Sprintf("UPDATE time_entries SET %s, %s WHERE id = ?", updates[0], updates[1])
-	}
-
+	query := fmt.Sprintf("UPDATE time_entries SET %s WHERE id = ?", strings.Join(updates, ", "))
 	_, err = s.db.Exec(query, args...)
 	if err != nil {
 		return fmt.Errorf("failed to update entry: %w", err)

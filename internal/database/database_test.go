@@ -1,7 +1,9 @@
 package database
 
 import (
+	"database/sql"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -29,7 +31,7 @@ func setupTestDB(t *testing.T) (*Store, func()) {
 	}
 
 	cleanup := func() {
-		store.db.Close()
+		store.Close()
 		os.Remove(tmpFile.Name())
 	}
 
@@ -398,6 +400,14 @@ func TestCascadeDelete(t *testing.T) {
 	if len(projects) != 0 {
 		t.Errorf("Expected 0 projects, got %d", len(projects))
 	}
+
+	var entryCount int
+	if err := store.db.QueryRow("SELECT COUNT(*) FROM time_entries").Scan(&entryCount); err != nil {
+		t.Fatalf("Failed to count time_entries: %v", err)
+	}
+	if entryCount != 0 {
+		t.Errorf("Expected 0 time_entries after cascade delete, got %d", entryCount)
+	}
 }
 
 func TestGetProjectReport(t *testing.T) {
@@ -512,9 +522,6 @@ func TestGetProjectReport(t *testing.T) {
 	// Actually, the function uses time.Now() for effectiveEnd of active entries.
 	// So it should be around 1 hour.
 
-	// Wait a bit to ensure duration > 0
-	time.Sleep(10 * time.Millisecond)
-
 	// We need to account for the other entries we added earlier?
 	// The window is now-2h to now+2h.
 	// The previous entries were around startOfWeek/endOfWeek.
@@ -547,6 +554,14 @@ func TestGetProjectReport(t *testing.T) {
 
 	if report2.TrackedDuration < 59*time.Minute || report2.TrackedDuration > 61*time.Minute {
 		t.Errorf("Expected approx 1 hour, got %v", report2.TrackedDuration)
+	}
+}
+
+func insertTestEntry(t *testing.T, db *sql.DB, projectID int64, start, end time.Time) {
+	t.Helper()
+	_, err := db.Exec("INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)", projectID, start, end)
+	if err != nil {
+		t.Fatalf("insertTestEntry: %v", err)
 	}
 }
 
@@ -1076,7 +1091,7 @@ func TestUpdateEntryTimes(t *testing.T) {
 			if tt.wantErr {
 				if err == nil {
 					t.Error("Expected error, got nil")
-				} else if tt.errMsg != "" && !contains(err.Error(), tt.errMsg) {
+				} else if tt.errMsg != "" && !strings.Contains(err.Error(), tt.errMsg) {
 					t.Errorf("Expected error containing '%s', got '%s'", tt.errMsg, err.Error())
 				}
 			} else {
@@ -1109,18 +1124,6 @@ func timePtr(t time.Time) *time.Time {
 	return &t
 }
 
-func contains(s, substr string) bool {
-	return len(s) >= len(substr) && (s == substr || len(s) > len(substr) && containsSubstring(s, substr))
-}
-
-func containsSubstring(s, substr string) bool {
-	for i := 0; i <= len(s)-len(substr); i++ {
-		if s[i:i+len(substr)] == substr {
-			return true
-		}
-	}
-	return false
-}
 
 // Edge Case Tests
 

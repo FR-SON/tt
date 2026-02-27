@@ -1,10 +1,7 @@
 package cmd
 
 import (
-	"bufio"
 	"fmt"
-	"os"
-	"strings"
 	"time"
 
 	"github.com/fr-son/tt/internal/formatter"
@@ -55,7 +52,7 @@ func newEntryListCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			entries, err := store.GetLastEntries(limit, projectName)
 			if err != nil {
-				return logicErr(cmd, err.Error())
+				return logicErr(err.Error())
 			}
 
 			if len(entries) == 0 {
@@ -112,13 +109,9 @@ func newEntryDeleteCmd() *cobra.Command {
 		Short: "Delete a time entry",
 		Long:  `Delete a time entry by its ID. Requires confirmation.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if entryID == 0 {
-				return logicErr(cmd, "--id flag is required")
-			}
-
 			entry, err := store.GetEntryByID(entryID)
 			if err != nil {
-				return logicErr(cmd, err.Error())
+				return logicErr(err.Error())
 			}
 
 			warningMsg := fmt.Sprintf("Delete entry %d? (start: %s", entryID, entry.StartTime.Format(formatter.DateTimeFormat))
@@ -127,23 +120,20 @@ func newEntryDeleteCmd() *cobra.Command {
 			} else {
 				warningMsg += ", active"
 			}
-			warningMsg += ") [y/N]: "
-			fmt.Print(styles.Warning(warningMsg))
+			warningMsg += ")"
+			fmt.Println(styles.Warning(warningMsg))
 
-			reader := bufio.NewReader(os.Stdin)
-			response, err := reader.ReadString('\n')
+			confirmed, err := confirmAction("Are you sure? [y/N]: ")
 			if err != nil {
-				return logicErr(cmd, fmt.Sprintf("failed to read confirmation: %s", err))
+				return logicErr(err.Error())
 			}
-
-			response = strings.TrimSpace(strings.ToLower(response))
-			if response != "y" && response != "yes" {
+			if !confirmed {
 				fmt.Println(styles.Info("Deletion cancelled."))
 				return nil
 			}
 
 			if err := store.DeleteEntry(entryID); err != nil {
-				return logicErr(cmd, err.Error())
+				return logicErr(err.Error())
 			}
 
 			fmt.Println(styles.Success(fmt.Sprintf("Entry %d deleted successfully.", entryID)))
@@ -167,12 +157,8 @@ func newEntryEditCmd() *cobra.Command {
 		Short: "Edit a time entry",
 		Long:  `Edit the start or end time of a time entry. At least one of --start or --end must be provided.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if entryID == 0 {
-				return logicErr(cmd, "--id flag is required")
-			}
-
 			if startTimeStr == "" && endTimeStr == "" {
-				return logicErr(cmd, "at least one of --start or --end must be provided")
+				return logicErr("at least one of --start or --end must be provided")
 			}
 
 			var startTime *time.Time
@@ -181,7 +167,7 @@ func newEntryEditCmd() *cobra.Command {
 			if startTimeStr != "" {
 				parsed, err := parseTimeString(startTimeStr)
 				if err != nil {
-					return logicErr(cmd, fmt.Sprintf("invalid start time: %s", err))
+					return logicErr(fmt.Sprintf("invalid start time: %s", err))
 				}
 				startTime = &parsed
 			}
@@ -189,13 +175,13 @@ func newEntryEditCmd() *cobra.Command {
 			if endTimeStr != "" {
 				parsed, err := parseTimeString(endTimeStr)
 				if err != nil {
-					return logicErr(cmd, fmt.Sprintf("invalid end time: %s", err))
+					return logicErr(fmt.Sprintf("invalid end time: %s", err))
 				}
 				endTime = &parsed
 			}
 
 			if err := store.UpdateEntryTimes(entryID, startTime, endTime); err != nil {
-				return logicErr(cmd, err.Error())
+				return logicErr(err.Error())
 			}
 
 			fmt.Println(styles.Success(fmt.Sprintf("Entry %d updated successfully.", entryID)))

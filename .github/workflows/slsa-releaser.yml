@@ -45,7 +45,7 @@ jobs:
     permissions:
       id-token: write # To sign the provenance.
       contents: write # To upload assets to release.
-      actions: read   # To read the workflow path.
+      actions: read # To read the workflow path.
     needs: args
     strategy:
       matrix:
@@ -63,4 +63,3 @@ jobs:
       evaluated-envs: "COMMIT_DATE:${{ needs.args.outputs.commit-date }}, COMMIT:${{ needs.args.outputs.commit }}, VERSION:${{ needs.args.outputs.version }}, TREE_STATE:${{ needs.args.outputs.tree-state }}"
       upload-assets: true
       private-repository: true
-      draft-release: true

@@ -3,14 +3,28 @@ updates:
   - package-ecosystem: "gomod"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
+    groups:
+      go-stdlib:
+        patterns:
+          - "golang.org/x/*"
+      charmbracelet:
+        patterns:
+          - "github.com/charmbracelet/*"
+      all-other-go:
+        patterns:
+          - "*"
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     labels:
       - "dependencies"
+    groups:
+      all-actions:
+        patterns:
+          - "*"

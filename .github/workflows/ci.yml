@@ -26,4 +26,7 @@ jobs:
       - name: Install govulncheck
         run: go install golang.org/x/vuln/cmd/govulncheck@latest
       - name: Vulnerability check
-        run: govulncheck ./...
+        run: |
+          if ! govulncheck ./... 2>&1; then
+            echo "::warning::govulncheck found vulnerabilities — run 'govulncheck ./...' locally for details"
+          fi

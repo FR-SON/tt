@@ -1,6 +1,6 @@
 module github.com/fr-son/tt
 
-go 1.24.3
+go 1.24.13
 
 require (
 	github.com/adrg/xdg v0.5.3

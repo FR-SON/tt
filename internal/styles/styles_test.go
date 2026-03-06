@@ -1,9 +1,12 @@
 package styles
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/fr-son/tt/internal/config"
+	"github.com/muesli/termenv"
 )
 
 func TestColorPalette(t *testing.T) {
@@ -84,4 +87,46 @@ func TestStyleRenderingOutput(t *testing.T) {
 			t.Error("ErrorStyle should render text")
 		}
 	})
+}
+
+func TestInitWithCustomConfig(t *testing.T) {
+	cfg := config.Default()
+	cfg.Colors.Primary = &config.ColorPair{Light: "#ff0000", Dark: "#00ff00"}
+
+	Init(cfg)
+	defer Init(config.Default()) // restore
+
+	if ColorPrimary.Light != "#ff0000" || ColorPrimary.Dark != "#00ff00" {
+		t.Errorf("Init did not apply custom primary color: %+v", ColorPrimary)
+	}
+	// Styles should also be rebuilt
+	rendered := HighlightStyle.Render("test")
+	if rendered == "" {
+		t.Error("HighlightStyle should render after Init")
+	}
+}
+
+func TestInitWithDefaultConfig(t *testing.T) {
+	Init(config.Default())
+
+	if ColorPrimary.Light != "#8839ef" || ColorPrimary.Dark != "#c6a0f6" {
+		t.Errorf("Default Init should use Catppuccin primary: %+v", ColorPrimary)
+	}
+}
+
+func TestNoColorBehavior(t *testing.T) {
+	// Force Ascii color profile (simulates NO_COLOR=1)
+	lipgloss.SetColorProfile(termenv.Ascii)
+	defer lipgloss.SetColorProfile(termenv.TrueColor)
+
+	Init(config.Default())
+
+	rendered := SuccessStyle.Render("hello")
+	// With Ascii profile, output should contain no ANSI escape codes
+	if strings.Contains(rendered, "\033[") {
+		t.Error("expected no ANSI escape codes with Ascii color profile")
+	}
+	if !strings.Contains(rendered, "hello") {
+		t.Error("expected rendered output to contain the text")
+	}
 }

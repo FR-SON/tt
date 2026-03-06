@@ -3,6 +3,8 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -264,6 +266,32 @@ func TestDefaultTerminalColors(t *testing.T) {
 	}
 	if cfg.Colors.Primary.Light != "5" {
 		t.Errorf("expected ANSI 5, got %q", cfg.Colors.Primary.Light)
+	}
+}
+
+func TestColorsSyncInvariant(t *testing.T) {
+	typ := reflect.TypeOf(ColorsConfig{})
+	numFields := typ.NumField()
+
+	if len(colorNames) != numFields {
+		t.Errorf("colorNames has %d entries but ColorsConfig has %d fields", len(colorNames), numFields)
+	}
+
+	var cc ColorsConfig
+	if len(colorsSlice(&cc)) != numFields {
+		t.Errorf("colorsSlice returns %d entries but ColorsConfig has %d fields", len(colorsSlice(&cc)), numFields)
+	}
+
+	for i := 0; i < numFields; i++ {
+		field := typ.Field(i)
+		tag := field.Tag.Get("toml")
+		if i < len(colorNames) && colorNames[i] != tag {
+			t.Errorf("colorNames[%d] = %q but ColorsConfig field %d (%s) has toml tag %q",
+				i, colorNames[i], i, field.Name, tag)
+		}
+		if !strings.HasPrefix(field.Type.String(), "*") {
+			t.Errorf("ColorsConfig field %s should be a pointer type, got %s", field.Name, field.Type)
+		}
 	}
 }
 

@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/fr-son/tt/internal/config"
 	"github.com/fr-son/tt/internal/database"
 	"github.com/fr-son/tt/internal/logger"
+	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
 )
 
@@ -40,7 +42,7 @@ func Execute() {
 
 func init() {
 	logger.Log.Debug("Initializing root command...")
-	cobra.OnInitialize(initDatabase)
+	cobra.OnInitialize(initConfig, initDatabase)
 	rootCmd.AddCommand(newProjectCmd())
 	rootCmd.AddCommand(newStartCmd())
 	rootCmd.AddCommand(newStopCmd())
@@ -48,6 +50,18 @@ func init() {
 	rootCmd.AddCommand(newReportCmd())
 	rootCmd.AddCommand(newEntryCmd())
 	rootCmd.AddCommand(newVersionCmd())
+}
+
+func initConfig() {
+	cfg, warnings, err := config.Load(config.Path())
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Warning: failed to load config: %s\n", err)
+		return
+	}
+	for _, w := range warnings {
+		fmt.Fprintf(os.Stderr, "Config warning: %s\n", w)
+	}
+	styles.Init(cfg)
 }
 
 func newVersionCmd() *cobra.Command {

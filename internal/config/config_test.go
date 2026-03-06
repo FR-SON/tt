@@ -207,9 +207,9 @@ func TestLoadTerminalColors(t *testing.T) {
 	if !cfg.UseTerminalColors {
 		t.Error("expected use_terminal_colors to be true")
 	}
-	// Should have 12 warnings (no colors defined)
-	if len(warnings) != 12 {
-		t.Errorf("expected 12 warnings, got %d", len(warnings))
+	// No warnings: use_terminal_colors provides ANSI defaults for all colors
+	if len(warnings) != 0 {
+		t.Errorf("expected 0 warnings, got %d", len(warnings))
 	}
 	// Should use ANSI defaults
 	if cfg.Colors.Primary.Light != "5" || cfg.Colors.Primary.Dark != "13" {

@@ -107,13 +107,11 @@ func Load(path string) (Config, []string, error) {
 		return Default(), nil, fmt.Errorf("parsing config file: %w", err)
 	}
 
-	// Pick base defaults
 	base := Default()
 	if file.UseTerminalColors {
 		base = DefaultTerminal()
 	}
 
-	// Merge file overrides onto base
 	merged := base
 	merged.UseTerminalColors = file.UseTerminalColors
 
@@ -122,10 +120,20 @@ func Load(path string) (Config, []string, error) {
 	baseColors := colorsSlice(&base.Colors)
 	mergedColors := colorsSlice(&merged.Colors)
 
+	// Only warn about missing colors when the user is partially customizing
+	// individual colors (without use_terminal_colors).
+	hasAnyColor := false
+	for _, fc := range fileColors {
+		if *fc != nil {
+			hasAnyColor = true
+			break
+		}
+	}
+
 	for i, name := range colorNames {
 		if *fileColors[i] != nil {
 			pair := **fileColors[i]
-			// If only one side is set, copy to the other
+			// If only one theme is set, copy to the other
 			if pair.Light == "" && pair.Dark != "" {
 				pair.Light = pair.Dark
 			} else if pair.Dark == "" && pair.Light != "" {
@@ -133,10 +141,11 @@ func Load(path string) (Config, []string, error) {
 			}
 			*mergedColors[i] = &pair
 		} else {
-			// File didn't define this color — use base default and warn
 			basePair := **baseColors[i]
 			*mergedColors[i] = &basePair
-			warnings = append(warnings, fmt.Sprintf("color %q not defined in config, using default", name))
+			if !file.UseTerminalColors && hasAnyColor {
+				warnings = append(warnings, fmt.Sprintf("color %q not defined in config, using default", name))
+			}
 		}
 	}
 

@@ -267,10 +267,17 @@ func TestDefaultTerminalColors(t *testing.T) {
 	}
 }
 
-func TestColorPairToAdaptive(t *testing.T) {
+func TestColorPairToColor(t *testing.T) {
 	cp := ColorPair{Light: "#ff0000", Dark: "#00ff00"}
-	ac := cp.ToAdaptive()
-	if ac.Light != "#ff0000" || ac.Dark != "#00ff00" {
-		t.Errorf("ToAdaptive mismatch: %+v", ac)
+	light := cp.ToColor(false)
+	dark := cp.ToColor(true)
+	if light == nil {
+		t.Error("ToColor(false) returned nil")
+	}
+	if dark == nil {
+		t.Error("ToColor(true) returned nil")
+	}
+	if light == dark {
+		t.Error("light and dark should resolve to different colors")
 	}
 }

@@ -3,10 +3,11 @@ package config
 import (
 	"errors"
 	"fmt"
+	"image/color"
 	"os"
 
+	"charm.land/lipgloss/v2"
 	"github.com/BurntSushi/toml"
-	"github.com/charmbracelet/lipgloss"
 )
 
 // ColorPair holds light and dark color values (hex or ANSI number strings).
@@ -15,9 +16,9 @@ type ColorPair struct {
 	Dark  string `toml:"dark"`
 }
 
-// ToAdaptive converts a ColorPair to a lipgloss.AdaptiveColor.
-func (cp ColorPair) ToAdaptive() lipgloss.AdaptiveColor {
-	return lipgloss.AdaptiveColor{Light: cp.Light, Dark: cp.Dark}
+// ToColor resolves the ColorPair to a single color.Color based on background.
+func (cp ColorPair) ToColor(hasDarkBG bool) color.Color {
+	return lipgloss.LightDark(hasDarkBG)(lipgloss.Color(cp.Light), lipgloss.Color(cp.Dark))
 }
 
 // ColorsConfig holds optional color overrides. Pointer fields detect omission vs zero.

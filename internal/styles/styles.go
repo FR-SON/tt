@@ -1,28 +1,34 @@
 package styles
 
 import (
-	"github.com/charmbracelet/lipgloss"
+	"image/color"
+	"os"
+
+	"charm.land/lipgloss/v2"
 	"github.com/fr-son/tt/internal/config"
 )
 
 // LeftMargin defines the consistent left margin for all output
 const LeftMargin = 2
 
-// Color palette with adaptive colors for light/dark terminal backgrounds.
-var (
-	ColorPrimary   lipgloss.AdaptiveColor
-	ColorSecondary lipgloss.AdaptiveColor
-	ColorSuccess   lipgloss.AdaptiveColor
-	ColorWarning   lipgloss.AdaptiveColor
-	ColorError     lipgloss.AdaptiveColor
-	ColorMuted     lipgloss.AdaptiveColor
-	ColorText      lipgloss.AdaptiveColor
+// hasDarkBG is detected once at package init time.
+var hasDarkBG bool
 
-	ColorBorder          lipgloss.AdaptiveColor
-	ColorBorderHighlight lipgloss.AdaptiveColor
-	ColorNegative        lipgloss.AdaptiveColor
-	ColorSurface         lipgloss.AdaptiveColor
-	ColorBase            lipgloss.AdaptiveColor
+// Color palette resolved for the current terminal background.
+var (
+	ColorPrimary   color.Color
+	ColorSecondary color.Color
+	ColorSuccess   color.Color
+	ColorWarning   color.Color
+	ColorError     color.Color
+	ColorMuted     color.Color
+	ColorText      color.Color
+
+	ColorBorder          color.Color
+	ColorBorderHighlight color.Color
+	ColorNegative        color.Color
+	ColorSurface         color.Color
+	ColorBase            color.Color
 )
 
 // Reusable text styles
@@ -42,23 +48,24 @@ var (
 )
 
 func init() {
+	hasDarkBG = lipgloss.HasDarkBackground(os.Stdin, os.Stdout)
 	Init(config.Default())
 }
 
 // Init applies the given config to all color and style variables.
 func Init(cfg config.Config) {
-	ColorPrimary = cfg.Colors.Primary.ToAdaptive()
-	ColorSecondary = cfg.Colors.Secondary.ToAdaptive()
-	ColorSuccess = cfg.Colors.Success.ToAdaptive()
-	ColorWarning = cfg.Colors.Warning.ToAdaptive()
-	ColorError = cfg.Colors.Error.ToAdaptive()
-	ColorMuted = cfg.Colors.Muted.ToAdaptive()
-	ColorText = cfg.Colors.Text.ToAdaptive()
-	ColorBorder = cfg.Colors.Border.ToAdaptive()
-	ColorBorderHighlight = cfg.Colors.BorderHighlight.ToAdaptive()
-	ColorNegative = cfg.Colors.Negative.ToAdaptive()
-	ColorSurface = cfg.Colors.Surface.ToAdaptive()
-	ColorBase = cfg.Colors.Base.ToAdaptive()
+	ColorPrimary = cfg.Colors.Primary.ToColor(hasDarkBG)
+	ColorSecondary = cfg.Colors.Secondary.ToColor(hasDarkBG)
+	ColorSuccess = cfg.Colors.Success.ToColor(hasDarkBG)
+	ColorWarning = cfg.Colors.Warning.ToColor(hasDarkBG)
+	ColorError = cfg.Colors.Error.ToColor(hasDarkBG)
+	ColorMuted = cfg.Colors.Muted.ToColor(hasDarkBG)
+	ColorText = cfg.Colors.Text.ToColor(hasDarkBG)
+	ColorBorder = cfg.Colors.Border.ToColor(hasDarkBG)
+	ColorBorderHighlight = cfg.Colors.BorderHighlight.ToColor(hasDarkBG)
+	ColorNegative = cfg.Colors.Negative.ToColor(hasDarkBG)
+	ColorSurface = cfg.Colors.Surface.ToColor(hasDarkBG)
+	ColorBase = cfg.Colors.Base.ToColor(hasDarkBG)
 
 	initStyles()
 }

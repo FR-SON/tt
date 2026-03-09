@@ -20,6 +20,18 @@ var migrations = []migration{
 		end_time DATETIME,
 		FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
 	)`},
+	{3, `
+		CREATE TABLE projects_new (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL UNIQUE,
+			goal_duration INTEGER NOT NULL DEFAULT 0,
+			goal_timeframe TEXT NOT NULL DEFAULT 'weekly'
+		);
+		INSERT INTO projects_new (id, name, goal_duration, goal_timeframe)
+			SELECT id, name, weekly_target, 'weekly' FROM projects;
+		DROP TABLE projects;
+		ALTER TABLE projects_new RENAME TO projects;
+	`},
 }
 
 func (s *Store) migrate() error {
@@ -39,6 +51,13 @@ func (s *Store) migrate() error {
 			continue
 		}
 
+		// Migration 3 requires foreign keys to be disabled for table recreation
+		if m.version == 3 {
+			if _, err := s.db.Exec("PRAGMA foreign_keys = OFF"); err != nil {
+				return fmt.Errorf("failed to disable foreign keys for migration %d: %w", m.version, err)
+			}
+		}
+
 		tx, err := s.db.Begin()
 		if err != nil {
 			return fmt.Errorf("failed to begin migration transaction: %w", err)
@@ -56,6 +75,13 @@ func (s *Store) migrate() error {
 
 		if err := tx.Commit(); err != nil {
 			return fmt.Errorf("failed to commit migration %d: %w", m.version, err)
+		}
+
+		// Re-enable foreign keys after migration 3
+		if m.version == 3 {
+			if _, err := s.db.Exec("PRAGMA foreign_keys = ON"); err != nil {
+				return fmt.Errorf("failed to re-enable foreign keys after migration %d: %w", m.version, err)
+			}
 		}
 	}
 

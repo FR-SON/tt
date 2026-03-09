@@ -49,24 +49,27 @@ func TestCreateProject(t *testing.T) {
 		{
 			name: "valid project with target",
 			project: &model.Project{
-				Name:         "Test Project",
-				WeeklyTarget: 40 * time.Hour,
+				Name:          "Test Project",
+				GoalDuration:  40 * time.Hour,
+				GoalTimeframe: model.GoalWeekly,
 			},
 			wantErr: false,
 		},
 		{
 			name: "valid project without target",
 			project: &model.Project{
-				Name:         "Test Project 2",
-				WeeklyTarget: 0,
+				Name:          "Test Project 2",
+				GoalDuration:  0,
+				GoalTimeframe: model.GoalWeekly,
 			},
 			wantErr: false,
 		},
 		{
 			name: "duplicate project name",
 			project: &model.Project{
-				Name:         "Test Project",
-				WeeklyTarget: 20 * time.Hour,
+				Name:          "Test Project",
+				GoalDuration:  20 * time.Hour,
+				GoalTimeframe: model.GoalWeekly,
 			},
 			wantErr: true,
 		},
@@ -95,9 +98,9 @@ func TestGetAllProjects(t *testing.T) {
 	}
 
 	testProjects := []*model.Project{
-		{Name: "Project A", WeeklyTarget: 40 * time.Hour},
-		{Name: "Project B", WeeklyTarget: 20 * time.Hour},
-		{Name: "Project C", WeeklyTarget: 0},
+		{Name: "Project A", GoalDuration: 40 * time.Hour, GoalTimeframe: model.GoalWeekly},
+		{Name: "Project B", GoalDuration: 20 * time.Hour, GoalTimeframe: model.GoalWeekly},
+		{Name: "Project C", GoalDuration: 0, GoalTimeframe: model.GoalWeekly},
 	}
 
 	for _, p := range testProjects {
@@ -128,60 +131,63 @@ func TestUpdateProject(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Original Name",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Original Name",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
 	}
 
 	tests := []struct {
-		name         string
-		oldName      string
-		newName      *string
-		weeklyTarget *time.Duration
-		wantErr      bool
+		name          string
+		oldName       string
+		newName       *string
+		goalDuration  *time.Duration
+		goalTimeframe *model.GoalTimeframe
+		wantErr       bool
 	}{
 		{
-			name:         "update name only",
-			oldName:      "Original Name",
-			newName:      stringPtr("Updated Name"),
-			weeklyTarget: nil,
-			wantErr:      false,
+			name:    "update name only",
+			oldName: "Original Name",
+			newName: stringPtr("Updated Name"),
+			wantErr: false,
 		},
 		{
 			name:         "update target only",
 			oldName:      "Updated Name",
-			newName:      nil,
-			weeklyTarget: durationPtr(35 * time.Hour),
+			goalDuration: durationPtr(35 * time.Hour),
 			wantErr:      false,
 		},
 		{
 			name:         "update both",
 			oldName:      "Updated Name",
 			newName:      stringPtr("Final Name"),
-			weeklyTarget: durationPtr(30 * time.Hour),
+			goalDuration: durationPtr(30 * time.Hour),
 			wantErr:      false,
 		},
 		{
-			name:         "non-existent project",
-			oldName:      "Does Not Exist",
-			newName:      stringPtr("New Name"),
-			weeklyTarget: nil,
-			wantErr:      true,
+			name:    "non-existent project",
+			oldName: "Does Not Exist",
+			newName: stringPtr("New Name"),
+			wantErr: true,
 		},
 		{
-			name:         "no updates",
-			oldName:      "Final Name",
-			newName:      nil,
-			weeklyTarget: nil,
-			wantErr:      true,
+			name:    "no updates",
+			oldName: "Final Name",
+			wantErr: true,
+		},
+		{
+			name:          "update timeframe only",
+			oldName:       "Final Name",
+			goalTimeframe: goalTimeframePtr(model.GoalMonthly),
+			wantErr:       false,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := store.UpdateProject(tt.oldName, tt.newName, tt.weeklyTarget)
+			err := store.UpdateProject(tt.oldName, tt.newName, tt.goalDuration, tt.goalTimeframe)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("UpdateProject() error = %v, wantErr %v", err, tt.wantErr)
 			}
@@ -194,8 +200,9 @@ func TestDeleteProject(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "To Delete",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "To Delete",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -224,8 +231,9 @@ func TestCountEntriesForProject(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Test Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Test Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -269,8 +277,9 @@ func TestStartAndStopEntry(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Test Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Test Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -312,8 +321,8 @@ func TestGetActiveEntries(t *testing.T) {
 	defer cleanup()
 
 	projects := []*model.Project{
-		{Name: "Project A", WeeklyTarget: 40 * time.Hour},
-		{Name: "Project B", WeeklyTarget: 20 * time.Hour},
+		{Name: "Project A", GoalDuration: 40 * time.Hour, GoalTimeframe: model.GoalWeekly},
+		{Name: "Project B", GoalDuration: 20 * time.Hour, GoalTimeframe: model.GoalWeekly},
 	}
 
 	for _, p := range projects {
@@ -363,8 +372,9 @@ func TestCascadeDelete(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Test Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Test Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -414,8 +424,9 @@ func TestGetProjectReport(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Report Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Report Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -530,8 +541,9 @@ func TestGetProjectReport(t *testing.T) {
 	// Let's use a fresh project.
 
 	project2 := &model.Project{
-		Name:         "Active Report Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Active Report Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project2); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -564,13 +576,18 @@ func durationPtr(d time.Duration) *time.Duration {
 	return &d
 }
 
+func goalTimeframePtr(g model.GoalTimeframe) *model.GoalTimeframe {
+	return &g
+}
+
 func TestGetProjectReportWithDayBreakdown(t *testing.T) {
 	store, cleanup := setupTestDB(t)
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Day Breakdown Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Day Breakdown Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -661,8 +678,9 @@ func TestGetProjectReportWithoutDayBreakdown(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "No Breakdown Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "No Breakdown Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -700,8 +718,9 @@ func TestDayBreakdownWithActiveEntry(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Active Breakdown Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Active Breakdown Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -757,12 +776,14 @@ func TestGetLastEntries(t *testing.T) {
 	defer cleanup()
 
 	project1 := &model.Project{
-		Name:         "Project 1",
-		WeeklyTarget: 10 * time.Hour,
+		Name:          "Project 1",
+		GoalDuration:  10 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	project2 := &model.Project{
-		Name:         "Project 2",
-		WeeklyTarget: 20 * time.Hour,
+		Name:          "Project 2",
+		GoalDuration:  20 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 
 	if err := store.CreateProject(project1); err != nil {
@@ -885,8 +906,9 @@ func TestGetEntryByID(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Test Project",
-		WeeklyTarget: 10 * time.Hour,
+		Name:          "Test Project",
+		GoalDuration:  10 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -950,8 +972,9 @@ func TestDeleteEntry(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Test Project",
-		WeeklyTarget: 10 * time.Hour,
+		Name:          "Test Project",
+		GoalDuration:  10 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -1014,8 +1037,9 @@ func TestUpdateEntryTimes(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Test Project",
-		WeeklyTarget: 10 * time.Hour,
+		Name:          "Test Project",
+		GoalDuration:  10 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -1122,8 +1146,9 @@ func TestLeapYearHandling(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Leap Year Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Leap Year Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -1195,8 +1220,9 @@ func TestYearBoundary(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Year Boundary Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Year Boundary Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -1264,8 +1290,9 @@ func TestMonthBoundaryWithDifferentDayCounts(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Month Boundary Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Month Boundary Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -1339,8 +1366,9 @@ func TestVeryLongEntry(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Long Entry Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Long Entry Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -1396,8 +1424,9 @@ func TestMultipleMonthSpanningEntry(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "Multi Month Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Multi Month Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -1474,8 +1503,9 @@ func TestDSTTransitionSimulation(t *testing.T) {
 	defer cleanup()
 
 	project := &model.Project{
-		Name:         "DST Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "DST Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	}
 	if err := store.CreateProject(project); err != nil {
 		t.Fatalf("Failed to create project: %v", err)

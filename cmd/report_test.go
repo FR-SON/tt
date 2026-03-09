@@ -82,8 +82,10 @@ func TestRenderPeriod_MonthlyReport(t *testing.T) {
 		PeriodEnd:       period.end,
 		TargetDuration:  40 * time.Hour,
 		TrackedDuration: 20 * time.Hour,
-		DayBreakdowns: []model.DayBreakdown{
-			{Weekday: time.Monday, Duration: 4 * time.Hour},
+		DateBreakdowns: []model.DateBreakdown{
+			{Date: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), Duration: 4 * time.Hour},
+			{Date: time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC), Duration: 3 * time.Hour},
+			{Date: time.Date(2026, 1, 3, 0, 0, 0, 0, time.UTC), Duration: 0},
 		},
 	}
 
@@ -101,9 +103,17 @@ func TestRenderPeriod_MonthlyReport(t *testing.T) {
 		t.Error("Monthly report should contain month name")
 	}
 
-	// Monthly reports should contain day breakdown
+	// Monthly reports should contain day breakdown with date strings
 	if !strings.Contains(rendered, "Day Breakdown") {
 		t.Error("Monthly report should contain day breakdown")
+	}
+
+	if !strings.Contains(rendered, "2026-01-01") {
+		t.Error("Monthly report should contain date strings like '2026-01-01'")
+	}
+
+	if !strings.Contains(rendered, "2026-01-02") {
+		t.Error("Monthly report should contain date strings like '2026-01-02'")
 	}
 
 	if !strings.Contains(rendered, "Metric") {

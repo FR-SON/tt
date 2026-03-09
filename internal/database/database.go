@@ -305,6 +305,7 @@ const (
 	reportBreakdownNone reportBreakdown = iota
 	reportBreakdownByWeekday
 	reportBreakdownByMonth
+	reportBreakdownByDate
 )
 
 func (s *Store) GetProjectReport(projectName string, start, end time.Time) (*model.ProjectReport, error) {
@@ -317,6 +318,10 @@ func (s *Store) GetProjectReportWithDayBreakdown(projectName string, start, end 
 
 func (s *Store) GetProjectReportWithMonthBreakdown(projectName string, start, end time.Time) (*model.ProjectReport, error) {
 	return s.getProjectReport(projectName, start, end, reportBreakdownByMonth)
+}
+
+func (s *Store) GetProjectReportWithDateBreakdown(projectName string, start, end time.Time) (*model.ProjectReport, error) {
+	return s.getProjectReport(projectName, start, end, reportBreakdownByDate)
 }
 
 func (s *Store) getProjectReport(projectName string, start, end time.Time, breakdown reportBreakdown) (*model.ProjectReport, error) {
@@ -355,6 +360,7 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, break
 	var totalDuration time.Duration
 	dayDurations := make(map[time.Weekday]time.Duration)
 	monthDurations := make(map[time.Month]time.Duration)
+	dateDurations := make(map[time.Time]time.Duration)
 
 	now := time.Now()
 	for rows.Next() {
@@ -383,7 +389,7 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, break
 			duration := effectiveEnd.Sub(effectiveStart)
 			totalDuration += duration
 
-			if breakdown == reportBreakdownByWeekday || breakdown == reportBreakdownByMonth {
+			if breakdown == reportBreakdownByWeekday || breakdown == reportBreakdownByMonth || breakdown == reportBreakdownByDate {
 				currentStart := effectiveStart
 				for currentStart.Before(effectiveEnd) {
 					dayEnd := time.Date(currentStart.Year(), currentStart.Month(), currentStart.Day(), 23, 59, 59, 999999999, currentStart.Location())
@@ -397,10 +403,14 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, break
 
 					segmentDuration := segmentEnd.Sub(currentStart)
 					if segmentDuration > 0 {
-						if breakdown == reportBreakdownByWeekday {
+						switch breakdown {
+						case reportBreakdownByWeekday:
 							dayDurations[currentStart.Weekday()] += segmentDuration
-						} else {
+						case reportBreakdownByMonth:
 							monthDurations[currentStart.Month()] += segmentDuration
+						case reportBreakdownByDate:
+							dateKey := time.Date(currentStart.Year(), currentStart.Month(), currentStart.Day(), 0, 0, 0, 0, originalStart.Location())
+							dateDurations[dateKey] += segmentDuration
 						}
 					}
 
@@ -455,6 +465,21 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, break
 		}
 	}
 
+	var dateBreakdowns []model.DateBreakdown
+	if breakdown == reportBreakdownByDate {
+		// Iterate from period start to end, including zero-duration dates
+		d := time.Date(originalStart.Year(), originalStart.Month(), originalStart.Day(), 0, 0, 0, 0, originalStart.Location())
+		inclusiveEnd := end.Add(-1 * time.Second)
+		endDate := time.Date(inclusiveEnd.Year(), inclusiveEnd.Month(), inclusiveEnd.Day(), 0, 0, 0, 0, inclusiveEnd.Location())
+		for !d.After(endDate) {
+			dateBreakdowns = append(dateBreakdowns, model.DateBreakdown{
+				Date:     d,
+				Duration: dateDurations[d],
+			})
+			d = d.AddDate(0, 0, 1)
+		}
+	}
+
 	return &model.ProjectReport{
 		ProjectName:     projectName,
 		PeriodStart:     originalStart,
@@ -462,6 +487,7 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, break
 		TargetDuration:  proratedTarget,
 		TrackedDuration: totalDuration,
 		DayBreakdowns:   dayBreakdowns,
+		DateBreakdowns:  dateBreakdowns,
 		MonthBreakdowns: monthBreakdowns,
 	}, nil
 }

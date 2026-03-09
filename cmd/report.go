@@ -123,8 +123,8 @@ func renderPeriod(report *model.ProjectReport, period struct{ start, end time.Ti
 
 	parts = append(parts, styles.RenderTable(table))
 
-	// Day breakdown for weekly/monthly
-	if (breakdown == model.GoalWeekly || breakdown == model.GoalMonthly) && len(report.DayBreakdowns) > 0 {
+	// Day breakdown for weekly
+	if breakdown == model.GoalWeekly && len(report.DayBreakdowns) > 0 {
 		parts = append(parts, "")
 		parts = append(parts, styles.SubHeader("Day Breakdown"))
 
@@ -138,6 +138,23 @@ func renderPeriod(report *model.ProjectReport, period struct{ start, end time.Ti
 		}
 
 		parts = append(parts, styles.RenderTable(dayTable))
+	}
+
+	// Date breakdown for monthly
+	if breakdown == model.GoalMonthly && len(report.DateBreakdowns) > 0 {
+		parts = append(parts, "")
+		parts = append(parts, styles.SubHeader("Day Breakdown"))
+
+		dateTable := styles.NewStyledTable()
+		dateTable.Headers("Date", "Duration")
+
+		for _, db := range report.DateBreakdowns {
+			dateLabel := db.Date.Format("Mon, 2006-01-02")
+			durationStr := styles.FormatDuration(db.Duration)
+			dateTable.Row(dateLabel, durationStr)
+		}
+
+		parts = append(parts, styles.RenderTable(dateTable))
 	}
 
 	// Month breakdown for yearly
@@ -256,8 +273,10 @@ func newReportCmd() *cobra.Command {
 				switch breakdown {
 				case model.GoalDaily:
 					report, err = store.GetProjectReport(projectName, period.start, queryEnd)
-				case model.GoalWeekly, model.GoalMonthly:
+				case model.GoalWeekly:
 					report, err = store.GetProjectReportWithDayBreakdown(projectName, period.start, queryEnd)
+				case model.GoalMonthly:
+					report, err = store.GetProjectReportWithDateBreakdown(projectName, period.start, queryEnd)
 				case model.GoalYearly:
 					report, err = store.GetProjectReportWithMonthBreakdown(projectName, period.start, queryEnd)
 				}

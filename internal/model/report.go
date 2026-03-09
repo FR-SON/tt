@@ -8,6 +8,12 @@ type DayBreakdown struct {
 	Duration time.Duration
 }
 
+// DateBreakdown holds the total tracked duration for a single calendar date.
+type DateBreakdown struct {
+	Date     time.Time
+	Duration time.Duration
+}
+
 // MonthBreakdown holds the total tracked duration for a single month.
 type MonthBreakdown struct {
 	Month    time.Month
@@ -22,5 +28,6 @@ type ProjectReport struct {
 	TargetDuration  time.Duration
 	TrackedDuration time.Duration
 	DayBreakdowns   []DayBreakdown
+	DateBreakdowns  []DateBreakdown
 	MonthBreakdowns []MonthBreakdown
 }

@@ -1568,3 +1568,152 @@ func TestDSTTransitionSimulation(t *testing.T) {
 		t.Error("Expected to find significant tracked time on Mar 9")
 	}
 }
+
+func TestGetProjectReportWithDateBreakdown(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:          "Date Breakdown Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalMonthly,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	insertEntry := func(start, end time.Time) {
+		projectID, _ := store.getProjectByName("Date Breakdown Project")
+		query := "INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)"
+		_, err := store.db.Exec(query, projectID, start, end)
+		if err != nil {
+			t.Fatalf("Failed to insert entry: %v", err)
+		}
+	}
+
+	loc := time.UTC
+	// Insert entries on Jan 2, Jan 5, and a cross-day entry from Jan 10 to Jan 11
+	insertEntry(
+		time.Date(2026, 1, 2, 9, 0, 0, 0, loc),
+		time.Date(2026, 1, 2, 12, 0, 0, 0, loc),
+	) // 3h on Jan 2
+	insertEntry(
+		time.Date(2026, 1, 5, 14, 0, 0, 0, loc),
+		time.Date(2026, 1, 5, 16, 30, 0, 0, loc),
+	) // 2h30m on Jan 5
+	insertEntry(
+		time.Date(2026, 1, 10, 22, 0, 0, 0, loc),
+		time.Date(2026, 1, 11, 2, 0, 0, 0, loc),
+	) // 2h on Jan 10, 2h on Jan 11
+
+	periodStart := time.Date(2026, 1, 1, 0, 0, 0, 0, loc)
+	periodEnd := time.Date(2026, 1, 31, 23, 59, 59, 0, loc)
+	queryEnd := periodEnd.Add(1 * time.Second)
+
+	report, err := store.GetProjectReportWithDateBreakdown("Date Breakdown Project", periodStart, queryEnd)
+	if err != nil {
+		t.Fatalf("GetProjectReportWithDateBreakdown() error = %v", err)
+	}
+
+	// Should have 31 date breakdowns (one per day in January)
+	if len(report.DateBreakdowns) != 31 {
+		t.Errorf("Expected 31 date breakdowns, got %d", len(report.DateBreakdowns))
+	}
+
+	// Verify specific dates have correct durations
+	expectedDurations := map[int]time.Duration{
+		2:  3 * time.Hour,
+		5:  2*time.Hour + 30*time.Minute,
+		10: 2 * time.Hour, // 22:00 to 23:59:59
+		11: 2 * time.Hour, // 00:00 to 02:00
+	}
+
+	for _, db := range report.DateBreakdowns {
+		day := db.Date.Day()
+		if expected, ok := expectedDurations[day]; ok {
+			diff := db.Duration - expected
+			if diff < -time.Minute || diff > time.Minute {
+				t.Errorf("Date Jan %d: expected duration ~%v, got %v (diff: %v)",
+					day, expected, db.Duration, diff)
+			}
+		} else {
+			if db.Duration != 0 {
+				t.Errorf("Date Jan %d: expected 0 duration, got %v", day, db.Duration)
+			}
+		}
+	}
+
+	// Verify dates are in chronological order
+	for i := 1; i < len(report.DateBreakdowns); i++ {
+		if !report.DateBreakdowns[i].Date.After(report.DateBreakdowns[i-1].Date) {
+			t.Errorf("Date breakdowns not in chronological order at index %d", i)
+		}
+	}
+
+	// Verify first and last dates
+	if report.DateBreakdowns[0].Date.Day() != 1 {
+		t.Errorf("First date should be Jan 1, got Jan %d", report.DateBreakdowns[0].Date.Day())
+	}
+	if report.DateBreakdowns[30].Date.Day() != 31 {
+		t.Errorf("Last date should be Jan 31, got Jan %d", report.DateBreakdowns[30].Date.Day())
+	}
+}
+
+func TestGetProjectReportWithDateBreakdown_MixedLocations(t *testing.T) {
+	store, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	project := &model.Project{
+		Name:          "Mixed Loc Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalMonthly,
+	}
+	if err := store.CreateProject(project); err != nil {
+		t.Fatalf("Failed to create project: %v", err)
+	}
+
+	// Insert entries using UTC (as SQLite returns them)
+	projectID, _ := store.getProjectByName("Mixed Loc Project")
+	query := "INSERT INTO time_entries (project_id, start_time, end_time) VALUES (?, ?, ?)"
+	_, err := store.db.Exec(query, projectID,
+		time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC),
+		time.Date(2026, 1, 5, 12, 0, 0, 0, time.UTC),
+	)
+	if err != nil {
+		t.Fatalf("Failed to insert entry: %v", err)
+	}
+
+	// Use a non-UTC location for period boundaries (simulates time.Now().Location())
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Skip("Europe/Berlin timezone not available")
+	}
+
+	periodStart := time.Date(2026, 1, 1, 0, 0, 0, 0, berlin)
+	periodEnd := time.Date(2026, 1, 31, 23, 59, 59, 0, berlin)
+	queryEnd := periodEnd.Add(1 * time.Second)
+
+	report, err := store.GetProjectReportWithDateBreakdown("Mixed Loc Project", periodStart, queryEnd)
+	if err != nil {
+		t.Fatalf("GetProjectReportWithDateBreakdown() error = %v", err)
+	}
+
+	if len(report.DateBreakdowns) != 31 {
+		t.Fatalf("Expected 31 date breakdowns, got %d", len(report.DateBreakdowns))
+	}
+
+	// The entry on Jan 5 (3h) must appear in the breakdown despite location mismatch
+	var jan5Duration time.Duration
+	for _, db := range report.DateBreakdowns {
+		if db.Date.Day() == 5 && db.Date.Month() == time.January {
+			jan5Duration = db.Duration
+			break
+		}
+	}
+
+	expected := 3 * time.Hour
+	diff := jan5Duration - expected
+	if diff < -time.Minute || diff > time.Minute {
+		t.Errorf("Jan 5: expected duration ~%v, got %v (diff: %v)", expected, jan5Duration, diff)
+	}
+}

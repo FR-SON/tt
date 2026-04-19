@@ -8,7 +8,7 @@ A simple, efficient command-line time tracking tool built with Go. Track time sp
 # Install globally
 just install
 
-# Add a project with a weekly target
+# Add a project with a goal
 tt project add --name "website-redesign" --target 10h
 
 # Start tracking time
@@ -53,7 +53,7 @@ tt report -p website-redesign
 tt is a command-line application designed for developers who want to:
 
 - Track time spent on different projects
-- Set weekly time targets for projects
+- Set time goals for projects (daily, weekly, monthly, or yearly)
 - Generate reports to analyze time allocation
 - Keep everything simple and fast in the terminal
 
@@ -61,11 +61,11 @@ The tool uses SQLite for data storage, making it lightweight, portable, and requ
 
 ## Features
 
-- **Project Management**: Create, list, edit, and delete projects with weekly time targets
+- **Project Management**: Create, list, edit, and delete projects with time goals
 - **Time Tracking**: Start and stop timers for projects with accuracy
 - **Status Monitoring**: View all active timers at a glance
 - **Entry Management**: List, edit, and delete individual time entries, usefull if you forget to start/stop a session
-- **Flexible Reporting**: Generate weekly or monthly reports for any date range
+- **Flexible Reporting**: Generate daily, weekly, monthly, or yearly reports for any date range
 - **Multiple Active Timers**: Track time on multiple projects simultaneously
 - **Duration Formats**: Support for hours (h), minutes (m), and seconds (s)
 - **Local Storage**: All data stored locally in SQLite database
@@ -175,17 +175,27 @@ The database location depends on how you build the application:
 
 ### Project Management
 
-Projects are the foundation of `tt`. Each project has a name and a weekly time target.
+Projects are the foundation of `tt`. Each project has a name and an optional time goal.
 
 #### Add a Project
 
 ```bash
 tt project add --name "project-name" --target 10h
+tt project add --name "project-name" --target 8h --timeframe daily
+tt project add --name "project-name" --target 160h --timeframe monthly
 ```
 
-**Important**: 
-- Duration values **must** include a unit suffix: `h` (hours), `m` (minutes), or `s` (seconds)
-- Examples: `10h`, `30m`, `5.5h`, `90m`
+**Flags**:
+- `--target` — goal duration; must include a unit suffix: `h` (hours) or `m` (minutes). Examples: `10h`, `30m`, `5.5h`
+- `--timeframe` — `daily`, `weekly` (default), `monthly`, or `yearly`
+
+#### Interactive Mode
+
+```bash
+tt project -i
+```
+
+Opens a TUI for adding, editing, and deleting projects without having to remember flag names.
 
 #### List Projects
 
@@ -193,15 +203,17 @@ tt project add --name "project-name" --target 10h
 tt project list
 ```
 
-Shows all projects with their weekly targets and time tracked this week.
+Shows all projects with their goal duration and timeframe.
 
 #### Edit a Project
 
 ```bash
 tt project edit --name "project-name" --target 15h
+tt project edit --name "project-name" --timeframe monthly
+tt project edit --name "project-name" --new-name "new-name" --target 15h --timeframe weekly
 ```
 
-Update the weekly time target for an existing project.
+Update the name, goal duration, and/or goal timeframe of an existing project.
 
 #### Delete a Project
 
@@ -286,7 +298,7 @@ Generate reports to analyze time spent on projects.
 tt report -p "project-name"
 ```
 
-Shows weekly summary for the current week.
+Shows a summary for the current period. The breakdown defaults to the project's own goal timeframe (e.g. a monthly project defaults to monthly grouping). Falls back to weekly if the project has no goal.
 
 #### Date Range Report
 
@@ -296,29 +308,29 @@ tt report -p "project-name" --start 2024-01-01 --end 2024-01-31
 
 Date format: `YYYY-MM-DD`
 
-#### Weekly Report
+#### Breakdown Options
+
+Use `--breakdown` (or `-b`) to override the grouping regardless of the project's goal timeframe:
 
 ```bash
-tt report -p "project-name" --start 2024-01-01 --end 2024-01-31 -w
+tt report -p "project-name" --start 2024-01-01 --end 2024-01-31 --breakdown weekly
+tt report -p "project-name" --start 2024-01-01 --end 2024-12-31 --breakdown monthly
+tt report -p "project-name" --start 2024-01-01 --end 2024-12-31 --breakdown yearly
+tt report -p "project-name" --start 2024-01-01 --end 2024-01-07 --breakdown daily
 ```
 
-Groups time entries by week (default behavior).
-
-#### Monthly Report
-
-```bash
-tt report -p "project-name" --start 2024-01-01 --end 2024-12-31 -m
-```
-
-Groups time entries by month.
+- `weekly` — groups by week; includes a per-day breakdown table
+- `monthly` — groups by month; includes a per-date breakdown table
+- `yearly` — groups by year; includes a per-month breakdown table
+- `daily` — one row per day
 
 #### Report Output
 
 Reports show:
-- Time period (week/month range)
+- Time period header (day / week range / month / year)
 - Total hours tracked
-- Weekly target hours
-- Status (✓ if target met, ✗ if not)
+- Goal hours (prorated to the report period)
+- Status (✓ if goal met, ✗ if not)
 
 ## Build Options
 
@@ -396,8 +408,8 @@ rm .tt.db
 
 ```bash
 # Setup
-tt project add --name "client-work" --target 40h
-tt project add --name "internal-tools" --target 10h
+tt project add --name "client-work" --target 40h --timeframe weekly
+tt project add --name "internal-tools" --target 10h --timeframe weekly
 
 # During work
 tt start client-work
@@ -413,11 +425,11 @@ tt status
 tt project list
 
 # Weekly review
-tt report -p client-work -w
-tt report -p internal-tools -w
+tt report -p client-work
+tt report -p internal-tools
 
 # Monthly analysis
-tt report -p client-work --start 2024-01-01 --end 2024-01-31 -m
+tt report -p client-work --start 2024-01-01 --end 2024-01-31 --breakdown monthly
 ```
 
 ### Managing Entries

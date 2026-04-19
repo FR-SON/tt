@@ -48,8 +48,9 @@ func TestProjectCommands(t *testing.T) {
 
 	// Test: Add project with target
 	err := testStore.CreateProject(&model.Project{
-		Name:         "Test Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Test Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	})
 	if err != nil {
 		t.Errorf("Failed to create project: %v", err)
@@ -57,8 +58,9 @@ func TestProjectCommands(t *testing.T) {
 
 	// Test: Add project without target
 	err = testStore.CreateProject(&model.Project{
-		Name:         "Another Project",
-		WeeklyTarget: 0,
+		Name:          "Another Project",
+		GoalDuration:  0,
+		GoalTimeframe: model.GoalWeekly,
 	})
 	if err != nil {
 		t.Errorf("Failed to create project without target: %v", err)
@@ -75,14 +77,14 @@ func TestProjectCommands(t *testing.T) {
 
 	// Test: Edit project name
 	newName := "Updated Project"
-	err = testStore.UpdateProject("Test Project", &newName, nil)
+	err = testStore.UpdateProject("Test Project", &newName, nil, nil)
 	if err != nil {
 		t.Errorf("Failed to update project name: %v", err)
 	}
 
 	// Test: Edit project target
 	newTarget := 35 * time.Hour
-	err = testStore.UpdateProject("Updated Project", nil, &newTarget)
+	err = testStore.UpdateProject("Updated Project", nil, &newTarget, nil)
 	if err != nil {
 		t.Errorf("Failed to update project target: %v", err)
 	}
@@ -94,7 +96,7 @@ func TestProjectCommands(t *testing.T) {
 	}
 	found := false
 	for _, p := range projects {
-		if p.Name == "Updated Project" && p.WeeklyTarget == 35*time.Hour {
+		if p.Name == "Updated Project" && p.GoalDuration == 35*time.Hour {
 			found = true
 			break
 		}
@@ -124,8 +126,9 @@ func TestTimeTrackingCommands(t *testing.T) {
 
 	// Setup: Create a project
 	err := testStore.CreateProject(&model.Project{
-		Name:         "Tracking Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Tracking Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	})
 	if err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -207,23 +210,25 @@ func TestErrorCases(t *testing.T) {
 
 	// Test: Update non-existent project
 	newName := "New Name"
-	err = testStore.UpdateProject("Does Not Exist", &newName, nil)
+	err = testStore.UpdateProject("Does Not Exist", &newName, nil, nil)
 	if err == nil {
 		t.Error("Expected error when updating non-existent project")
 	}
 
 	// Test: Create duplicate project
 	err = testStore.CreateProject(&model.Project{
-		Name:         "Duplicate Test",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Duplicate Test",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	})
 	if err != nil {
 		t.Fatalf("Failed to create first project: %v", err)
 	}
 
 	err = testStore.CreateProject(&model.Project{
-		Name:         "Duplicate Test",
-		WeeklyTarget: 20 * time.Hour,
+		Name:          "Duplicate Test",
+		GoalDuration:  20 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	})
 	if err == nil {
 		t.Error("Expected error when creating duplicate project")
@@ -236,8 +241,9 @@ func TestCascadeDeleteWithEntries(t *testing.T) {
 
 	// Create project
 	err := testStore.CreateProject(&model.Project{
-		Name:         "Delete Me",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Delete Me",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	})
 	if err != nil {
 		t.Fatalf("Failed to create project: %v", err)
@@ -290,8 +296,9 @@ func TestReportCommand(t *testing.T) {
 
 	// Create project
 	err := testStore.CreateProject(&model.Project{
-		Name:         "Report Project",
-		WeeklyTarget: 40 * time.Hour,
+		Name:          "Report Project",
+		GoalDuration:  40 * time.Hour,
+		GoalTimeframe: model.GoalWeekly,
 	})
 	if err != nil {
 		t.Fatalf("Failed to create project: %v", err)

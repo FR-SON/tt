@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"math"
 	"strings"
 	"time"
 
@@ -56,9 +55,9 @@ func (s *Store) Init() error {
 }
 
 func (s *Store) CreateProject(p *model.Project) error {
-	query := `INSERT INTO projects (name, weekly_target) VALUES (?, ?)`
+	query := `INSERT INTO projects (name, goal_duration, goal_timeframe) VALUES (?, ?, ?)`
 
-	_, err := s.db.Exec(query, p.Name, p.WeeklyTarget)
+	_, err := s.db.Exec(query, p.Name, p.GoalDuration, string(p.GoalTimeframe))
 	if err != nil {
 		return fmt.Errorf("failed to create project '%s': %w", p.Name, err)
 	}
@@ -93,6 +92,24 @@ func (s *Store) getProjectByName(name string) (int64, error) {
 		return 0, fmt.Errorf("failed to query project by name: %w", err)
 	}
 	return id, nil
+}
+
+func (s *Store) GetProjectByName(name string) (*model.Project, error) {
+	query := "SELECT id, name, goal_duration, goal_timeframe FROM projects WHERE name = ?"
+	var project model.Project
+	var tf string
+	err := s.db.QueryRow(query, name).Scan(&project.ID, &project.Name, &project.GoalDuration, &tf)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, fmt.Errorf("project '%s' not found", name)
+		}
+		return nil, fmt.Errorf("failed to query project by name: %w", err)
+	}
+	project.GoalTimeframe, err = model.ParseGoalTimeframe(tf)
+	if err != nil {
+		return nil, fmt.Errorf("invalid goal_timeframe in database: %w", err)
+	}
+	return &project, nil
 }
 
 func (s *Store) StartEntry(projectName string) error {
@@ -187,7 +204,7 @@ func (s *Store) GetActiveEntries() ([]model.ActiveEntry, error) {
 
 func (s *Store) GetAllProjects() ([]model.Project, error) {
 	query := `
-		SELECT id, name, weekly_target
+		SELECT id, name, goal_duration, goal_timeframe
 		FROM projects
 		ORDER BY name;
 	`
@@ -202,9 +219,15 @@ func (s *Store) GetAllProjects() ([]model.Project, error) {
 
 	for rows.Next() {
 		var project model.Project
-		if err := rows.Scan(&project.ID, &project.Name, &project.WeeklyTarget); err != nil {
+		var tf string
+		if err := rows.Scan(&project.ID, &project.Name, &project.GoalDuration, &tf); err != nil {
 			return nil, fmt.Errorf("failed to scan project: %w", err)
 		}
+		parsedTF, parseErr := model.ParseGoalTimeframe(tf)
+		if parseErr != nil {
+			return nil, fmt.Errorf("invalid goal_timeframe in database: %w", parseErr)
+		}
+		project.GoalTimeframe = parsedTF
 		projects = append(projects, project)
 	}
 
@@ -244,7 +267,7 @@ func (s *Store) DeleteProject(name string) error {
 	return nil
 }
 
-func (s *Store) UpdateProject(oldName string, newName *string, weeklyTarget *time.Duration) error {
+func (s *Store) UpdateProject(oldName string, newName *string, goalDuration *time.Duration, goalTimeframe *model.GoalTimeframe) error {
 	_, err := s.getProjectByName(oldName)
 	if err != nil {
 		return err
@@ -258,9 +281,14 @@ func (s *Store) UpdateProject(oldName string, newName *string, weeklyTarget *tim
 		args = append(args, *newName)
 	}
 
-	if weeklyTarget != nil {
-		updates = append(updates, "weekly_target = ?")
-		args = append(args, *weeklyTarget)
+	if goalDuration != nil {
+		updates = append(updates, "goal_duration = ?")
+		args = append(args, *goalDuration)
+	}
+
+	if goalTimeframe != nil {
+		updates = append(updates, "goal_timeframe = ?")
+		args = append(args, string(*goalTimeframe))
 	}
 
 	if len(updates) == 0 {
@@ -278,28 +306,50 @@ func (s *Store) UpdateProject(oldName string, newName *string, weeklyTarget *tim
 	return nil
 }
 
+type reportBreakdown int
+
+const (
+	reportBreakdownNone reportBreakdown = iota
+	reportBreakdownByWeekday
+	reportBreakdownByMonth
+	reportBreakdownByDate
+)
+
 func (s *Store) GetProjectReport(projectName string, start, end time.Time) (*model.ProjectReport, error) {
-	return s.getProjectReport(projectName, start, end, false)
+	return s.getProjectReport(projectName, start, end, reportBreakdownNone)
 }
 
 func (s *Store) GetProjectReportWithDayBreakdown(projectName string, start, end time.Time) (*model.ProjectReport, error) {
-	return s.getProjectReport(projectName, start, end, true)
+	return s.getProjectReport(projectName, start, end, reportBreakdownByWeekday)
 }
 
-func (s *Store) getProjectReport(projectName string, start, end time.Time, includeDayBreakdown bool) (*model.ProjectReport, error) {
+func (s *Store) GetProjectReportWithMonthBreakdown(projectName string, start, end time.Time) (*model.ProjectReport, error) {
+	return s.getProjectReport(projectName, start, end, reportBreakdownByMonth)
+}
+
+func (s *Store) GetProjectReportWithDateBreakdown(projectName string, start, end time.Time) (*model.ProjectReport, error) {
+	return s.getProjectReport(projectName, start, end, reportBreakdownByDate)
+}
+
+func (s *Store) getProjectReport(projectName string, start, end time.Time, breakdown reportBreakdown) (*model.ProjectReport, error) {
 	originalStart := start
 
 	var projectID int64
-	var weeklyTarget time.Duration
+	var goalDuration time.Duration
+	var goalTimeframeStr string
 
 	// Get project details
-	query := "SELECT id, weekly_target FROM projects WHERE name = ?"
-	err := s.db.QueryRow(query, projectName).Scan(&projectID, &weeklyTarget)
+	query := "SELECT id, goal_duration, goal_timeframe FROM projects WHERE name = ?"
+	err := s.db.QueryRow(query, projectName).Scan(&projectID, &goalDuration, &goalTimeframeStr)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, fmt.Errorf("project '%s' not found", projectName)
 		}
 		return nil, fmt.Errorf("failed to query project by name: %w", err)
+	}
+	goalTimeframe, err := model.ParseGoalTimeframe(goalTimeframeStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid goal_timeframe in database: %w", err)
 	}
 
 	// Query time entries within range
@@ -318,7 +368,18 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 	defer rows.Close()
 
 	var totalDuration time.Duration
-	dayDurations := make(map[time.Weekday]time.Duration)
+	var dayDurations map[time.Weekday]time.Duration
+	var monthDurations map[time.Month]time.Duration
+	var dateDurations map[time.Time]time.Duration
+
+	switch breakdown {
+	case reportBreakdownByWeekday:
+		dayDurations = make(map[time.Weekday]time.Duration)
+	case reportBreakdownByMonth:
+		monthDurations = make(map[time.Month]time.Duration)
+	case reportBreakdownByDate:
+		dateDurations = make(map[time.Time]time.Duration)
+	}
 
 	now := time.Now()
 	for rows.Next() {
@@ -347,7 +408,7 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 			duration := effectiveEnd.Sub(effectiveStart)
 			totalDuration += duration
 
-			if includeDayBreakdown {
+			if breakdown == reportBreakdownByWeekday || breakdown == reportBreakdownByMonth || breakdown == reportBreakdownByDate {
 				currentStart := effectiveStart
 				for currentStart.Before(effectiveEnd) {
 					dayEnd := time.Date(currentStart.Year(), currentStart.Month(), currentStart.Day(), 23, 59, 59, 999999999, currentStart.Location())
@@ -361,8 +422,15 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 
 					segmentDuration := segmentEnd.Sub(currentStart)
 					if segmentDuration > 0 {
-						weekday := currentStart.Weekday()
-						dayDurations[weekday] += segmentDuration
+						switch breakdown {
+						case reportBreakdownByWeekday:
+							dayDurations[currentStart.Weekday()] += segmentDuration
+						case reportBreakdownByMonth:
+							monthDurations[currentStart.Month()] += segmentDuration
+						case reportBreakdownByDate:
+							dateKey := time.Date(currentStart.Year(), currentStart.Month(), currentStart.Day(), 0, 0, 0, 0, originalStart.Location())
+							dateDurations[dateKey] += segmentDuration
+						}
 					}
 
 					currentStart = time.Date(currentStart.Year(), currentStart.Month(), currentStart.Day(), 0, 0, 0, 0, currentStart.Location()).AddDate(0, 0, 1)
@@ -376,18 +444,10 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 	}
 
 	// Calculate prorated target duration
-	var proratedTarget time.Duration
-	if weeklyTarget > 0 {
-		reportDuration := end.Sub(start)
-		// Weekly target is for 7 days (168 hours)
-		// Prorated = (WeeklyTarget / 168h) * ReportDuration
-		// Using float64 for precision
-		weeks := reportDuration.Hours() / (24 * 7)
-		proratedTarget = time.Duration(math.Round(float64(weeklyTarget) * weeks))
-	}
+	proratedTarget := model.CalculateTarget(goalDuration, goalTimeframe, start, end)
 
 	var dayBreakdowns []model.DayBreakdown
-	if includeDayBreakdown {
+	if breakdown == reportBreakdownByWeekday {
 		weekdayOrder := []time.Weekday{
 			time.Monday,
 			time.Tuesday,
@@ -406,6 +466,39 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 		}
 	}
 
+	var monthBreakdowns []model.MonthBreakdown
+	if breakdown == reportBreakdownByMonth {
+		monthOrder := []time.Month{
+			time.January, time.February, time.March, time.April,
+			time.May, time.June, time.July, time.August,
+			time.September, time.October, time.November, time.December,
+		}
+
+		for _, month := range monthOrder {
+			if dur, ok := monthDurations[month]; ok {
+				monthBreakdowns = append(monthBreakdowns, model.MonthBreakdown{
+					Month:    month,
+					Duration: dur,
+				})
+			}
+		}
+	}
+
+	var dateBreakdowns []model.DateBreakdown
+	if breakdown == reportBreakdownByDate {
+		// Iterate from period start to end, including zero-duration dates
+		d := time.Date(originalStart.Year(), originalStart.Month(), originalStart.Day(), 0, 0, 0, 0, originalStart.Location())
+		inclusiveEnd := end.Add(-1 * time.Second)
+		endDate := time.Date(inclusiveEnd.Year(), inclusiveEnd.Month(), inclusiveEnd.Day(), 0, 0, 0, 0, inclusiveEnd.Location())
+		for !d.After(endDate) {
+			dateBreakdowns = append(dateBreakdowns, model.DateBreakdown{
+				Date:     d,
+				Duration: dateDurations[d],
+			})
+			d = d.AddDate(0, 0, 1)
+		}
+	}
+
 	return &model.ProjectReport{
 		ProjectName:     projectName,
 		PeriodStart:     originalStart,
@@ -413,6 +506,8 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, inclu
 		TargetDuration:  proratedTarget,
 		TrackedDuration: totalDuration,
 		DayBreakdowns:   dayBreakdowns,
+		DateBreakdowns:  dateBreakdowns,
+		MonthBreakdowns: monthBreakdowns,
 	}, nil
 }
 

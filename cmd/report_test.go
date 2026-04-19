@@ -32,13 +32,12 @@ func TestRenderPeriod_WeeklyReport(t *testing.T) {
 		},
 	}
 
-	rendered := renderPeriod(report, period, true, false)
+	rendered := renderPeriod(report, period, model.GoalWeekly)
 
 	if rendered == "" {
 		t.Fatal("renderPeriod returned empty string")
 	}
 
-	// Check for expected elements
 	if !strings.Contains(rendered, "Week:") {
 		t.Error("Weekly report should contain 'Week:' header")
 	}
@@ -63,7 +62,6 @@ func TestRenderPeriod_WeeklyReport(t *testing.T) {
 		t.Error("Report should contain 'Progress'")
 	}
 
-	// Check all weekdays are present
 	weekdays := []string{"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"}
 	for _, day := range weekdays {
 		if !strings.Contains(rendered, day) {
@@ -84,16 +82,19 @@ func TestRenderPeriod_MonthlyReport(t *testing.T) {
 		PeriodEnd:       period.end,
 		TargetDuration:  40 * time.Hour,
 		TrackedDuration: 20 * time.Hour,
-		DayBreakdowns:   []model.DayBreakdown{}, // Monthly reports don't have day breakdown
+		DateBreakdowns: []model.DateBreakdown{
+			{Date: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), Duration: 4 * time.Hour},
+			{Date: time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC), Duration: 3 * time.Hour},
+			{Date: time.Date(2026, 1, 3, 0, 0, 0, 0, time.UTC), Duration: 0},
+		},
 	}
 
-	rendered := renderPeriod(report, period, false, true)
+	rendered := renderPeriod(report, period, model.GoalMonthly)
 
 	if rendered == "" {
 		t.Fatal("renderPeriod returned empty string")
 	}
 
-	// Check for month header
 	if !strings.Contains(rendered, "Month:") {
 		t.Error("Monthly report should contain 'Month:' header")
 	}
@@ -102,13 +103,96 @@ func TestRenderPeriod_MonthlyReport(t *testing.T) {
 		t.Error("Monthly report should contain month name")
 	}
 
-	// Monthly reports should NOT contain day breakdown
-	if strings.Contains(rendered, "Day Breakdown") {
-		t.Error("Monthly report should not contain day breakdown")
+	// Monthly reports should contain day breakdown with date strings
+	if !strings.Contains(rendered, "Day Breakdown") {
+		t.Error("Monthly report should contain day breakdown")
+	}
+
+	if !strings.Contains(rendered, "2026-01-01") {
+		t.Error("Monthly report should contain date strings like '2026-01-01'")
+	}
+
+	if !strings.Contains(rendered, "2026-01-02") {
+		t.Error("Monthly report should contain date strings like '2026-01-02'")
 	}
 
 	if !strings.Contains(rendered, "Metric") {
 		t.Error("Rendered period should contain metrics table")
+	}
+}
+
+func TestRenderPeriod_DailyReport(t *testing.T) {
+	period := struct{ start, end time.Time }{
+		start: time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC),
+		end:   time.Date(2026, 1, 5, 23, 59, 59, 0, time.UTC),
+	}
+
+	report := &model.ProjectReport{
+		ProjectName:     "test_project",
+		PeriodStart:     period.start,
+		PeriodEnd:       period.end,
+		TargetDuration:  8 * time.Hour,
+		TrackedDuration: 4 * time.Hour,
+	}
+
+	rendered := renderPeriod(report, period, model.GoalDaily)
+
+	if rendered == "" {
+		t.Fatal("renderPeriod returned empty string")
+	}
+
+	if !strings.Contains(rendered, "Day:") {
+		t.Error("Daily report should contain 'Day:' header")
+	}
+
+	if !strings.Contains(rendered, "Monday") {
+		t.Error("Daily report should contain weekday name")
+	}
+
+	// Daily reports should NOT contain day breakdown
+	if strings.Contains(rendered, "Day Breakdown") {
+		t.Error("Daily report should not contain day breakdown")
+	}
+}
+
+func TestRenderPeriod_YearlyReport(t *testing.T) {
+	period := struct{ start, end time.Time }{
+		start: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+		end:   time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC),
+	}
+
+	report := &model.ProjectReport{
+		ProjectName:     "test_project",
+		PeriodStart:     period.start,
+		PeriodEnd:       period.end,
+		TargetDuration:  1800 * time.Hour,
+		TrackedDuration: 900 * time.Hour,
+		MonthBreakdowns: []model.MonthBreakdown{
+			{Month: time.January, Duration: 80 * time.Hour},
+			{Month: time.February, Duration: 70 * time.Hour},
+		},
+	}
+
+	rendered := renderPeriod(report, period, model.GoalYearly)
+
+	if rendered == "" {
+		t.Fatal("renderPeriod returned empty string")
+	}
+
+	if !strings.Contains(rendered, "Year:") {
+		t.Error("Yearly report should contain 'Year:' header")
+	}
+
+	if !strings.Contains(rendered, "2026") {
+		t.Error("Yearly report should contain year number")
+	}
+
+	if !strings.Contains(rendered, "Month Breakdown") {
+		t.Error("Yearly report should contain month breakdown")
+	}
+
+	if !strings.Contains(rendered, "January") {
+		t.Error("Yearly report month breakdown should contain January")
 	}
 }
 
@@ -127,13 +211,12 @@ func TestRenderPeriod_EmptyReport(t *testing.T) {
 		DayBreakdowns:   []model.DayBreakdown{},
 	}
 
-	rendered := renderPeriod(report, period, true, false)
+	rendered := renderPeriod(report, period, model.GoalWeekly)
 
 	if rendered == "" {
 		t.Fatal("renderPeriod should return content even for empty report")
 	}
 
-	// Should still contain structure
 	if !strings.Contains(rendered, "Metric") {
 		t.Error("Empty report should still contain metrics table")
 	}
@@ -153,20 +236,19 @@ func TestRenderPeriod_NoTarget(t *testing.T) {
 		ProjectName:     "no_target_project",
 		PeriodStart:     period.start,
 		PeriodEnd:       period.end,
-		TargetDuration:  0, // No target
+		TargetDuration:  0,
 		TrackedDuration: 5 * time.Hour,
 		DayBreakdowns: []model.DayBreakdown{
 			{Weekday: time.Monday, Duration: 5 * time.Hour},
 		},
 	}
 
-	rendered := renderPeriod(report, period, true, false)
+	rendered := renderPeriod(report, period, model.GoalWeekly)
 
 	if rendered == "" {
 		t.Fatal("renderPeriod returned empty string")
 	}
 
-	// Should not show progress when there's no target
 	lines := strings.Split(rendered, "\n")
 	progressLineFound := false
 	for _, line := range lines {
@@ -216,12 +298,11 @@ func TestSplitIntoPeriods_Weekly(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			periods := splitIntoPeriods(tt.start, tt.end, false)
+			periods := splitIntoPeriods(tt.start, tt.end, model.GoalWeekly)
 			if len(periods) != tt.expectedCount {
 				t.Errorf("splitIntoPeriods() returned %d periods; want %d", len(periods), tt.expectedCount)
 			}
 
-			// Verify periods are within bounds
 			for i, period := range periods {
 				if period.start.Before(tt.start) {
 					t.Errorf("Period %d start %v is before range start %v", i, period.start, tt.start)
@@ -269,12 +350,97 @@ func TestSplitIntoPeriods_Monthly(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			periods := splitIntoPeriods(tt.start, tt.end, true)
+			periods := splitIntoPeriods(tt.start, tt.end, model.GoalMonthly)
 			if len(periods) != tt.expectedCount {
 				t.Errorf("splitIntoPeriods() returned %d periods; want %d", len(periods), tt.expectedCount)
 			}
 
-			// Verify periods are within bounds
+			for i, period := range periods {
+				if period.start.Before(tt.start) {
+					t.Errorf("Period %d start is before range start", i)
+				}
+				if period.end.After(tt.end) {
+					t.Errorf("Period %d end is after range end", i)
+				}
+			}
+		})
+	}
+}
+
+func TestSplitIntoPeriods_Daily(t *testing.T) {
+	tests := []struct {
+		name          string
+		start         time.Time
+		end           time.Time
+		expectedCount int
+	}{
+		{
+			name:          "Single day",
+			start:         time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC),
+			end:           time.Date(2026, 1, 5, 23, 59, 59, 0, time.UTC),
+			expectedCount: 1,
+		},
+		{
+			name:          "Three days",
+			start:         time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC),
+			end:           time.Date(2026, 1, 7, 23, 59, 59, 0, time.UTC),
+			expectedCount: 3,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			periods := splitIntoPeriods(tt.start, tt.end, model.GoalDaily)
+			if len(periods) != tt.expectedCount {
+				t.Errorf("splitIntoPeriods() returned %d periods; want %d", len(periods), tt.expectedCount)
+			}
+
+			for i, period := range periods {
+				if period.start.Before(tt.start) {
+					t.Errorf("Period %d start is before range start", i)
+				}
+				if period.end.After(tt.end) {
+					t.Errorf("Period %d end is after range end", i)
+				}
+			}
+		})
+	}
+}
+
+func TestSplitIntoPeriods_Yearly(t *testing.T) {
+	tests := []struct {
+		name          string
+		start         time.Time
+		end           time.Time
+		expectedCount int
+	}{
+		{
+			name:          "Single year",
+			start:         time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+			end:           time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC),
+			expectedCount: 1,
+		},
+		{
+			name:          "Two years",
+			start:         time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC),
+			end:           time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC),
+			expectedCount: 2,
+		},
+		{
+			name:          "Partial years spanning boundary",
+			start:         time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC),
+			end:           time.Date(2026, 6, 30, 23, 59, 59, 0, time.UTC),
+			expectedCount: 2,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			periods := splitIntoPeriods(tt.start, tt.end, model.GoalYearly)
+			if len(periods) != tt.expectedCount {
+				t.Errorf("splitIntoPeriods() returned %d periods; want %d", len(periods), tt.expectedCount)
+			}
+
 			for i, period := range periods {
 				if period.start.Before(tt.start) {
 					t.Errorf("Period %d start is before range start", i)
@@ -331,17 +497,14 @@ func TestGetWeekBounds(t *testing.T) {
 				t.Errorf("Week end is %v; want %v", end.Weekday(), tt.expectedDayEnd)
 			}
 
-			// Verify start is at midnight
 			if start.Hour() != 0 || start.Minute() != 0 || start.Second() != 0 {
 				t.Errorf("Week start should be at midnight, got %v", start)
 			}
 
-			// Verify end is at 23:59:59
 			if end.Hour() != 23 || end.Minute() != 59 || end.Second() != 59 {
 				t.Errorf("Week end should be at 23:59:59, got %v", end)
 			}
 
-			// Verify week spans 7 days
 			duration := end.Sub(start)
 			expectedDuration := 7*24*time.Hour - 1*time.Second
 			if duration != expectedDuration {
@@ -395,7 +558,6 @@ func TestGetMonthBounds(t *testing.T) {
 				t.Errorf("Month end day is %d; want %d", end.Day(), tt.expectedDayLast)
 			}
 
-			// Verify same month
 			if start.Month() != tt.input.Month() {
 				t.Errorf("Month start month doesn't match input")
 			}
@@ -403,7 +565,6 @@ func TestGetMonthBounds(t *testing.T) {
 				t.Errorf("Month end month doesn't match input")
 			}
 
-			// Verify start is at midnight
 			if start.Hour() != 0 || start.Minute() != 0 || start.Second() != 0 {
 				t.Errorf("Month start should be at midnight, got %v", start)
 			}
@@ -411,8 +572,40 @@ func TestGetMonthBounds(t *testing.T) {
 	}
 }
 
+func TestGetDayBounds(t *testing.T) {
+	input := time.Date(2026, 3, 15, 14, 30, 0, 0, time.UTC)
+	start, end := getDayBounds(input)
+
+	if start.Hour() != 0 || start.Minute() != 0 || start.Second() != 0 {
+		t.Errorf("Day start should be at 00:00:00, got %v", start)
+	}
+	if end.Hour() != 23 || end.Minute() != 59 || end.Second() != 59 {
+		t.Errorf("Day end should be at 23:59:59, got %v", end)
+	}
+	if start.Day() != 15 || end.Day() != 15 {
+		t.Errorf("Day bounds should be for day 15, got start=%d end=%d", start.Day(), end.Day())
+	}
+}
+
+func TestGetYearBounds(t *testing.T) {
+	input := time.Date(2026, 6, 15, 14, 30, 0, 0, time.UTC)
+	start, end := getYearBounds(input)
+
+	if start.Month() != time.January || start.Day() != 1 {
+		t.Errorf("Year start should be Jan 1, got %v", start)
+	}
+	if end.Month() != time.December || end.Day() != 31 {
+		t.Errorf("Year end should be Dec 31, got %v", end)
+	}
+	if start.Hour() != 0 || start.Minute() != 0 || start.Second() != 0 {
+		t.Errorf("Year start should be at midnight, got %v", start)
+	}
+	if end.Hour() != 23 || end.Minute() != 59 || end.Second() != 59 {
+		t.Errorf("Year end should be at 23:59:59, got %v", end)
+	}
+}
+
 func TestMultiColumnLayout_Integration(t *testing.T) {
-	// Test that the multi-column layout can handle multiple periods
 	periods := []struct{ start, end time.Time }{
 		{
 			start: time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC),
@@ -446,7 +639,7 @@ func TestMultiColumnLayout_Integration(t *testing.T) {
 				{Weekday: time.Sunday, Duration: 0},
 			},
 		}
-		rendered := renderPeriod(report, period, true, false)
+		rendered := renderPeriod(report, period, model.GoalWeekly)
 		renderedPeriods = append(renderedPeriods, rendered)
 	}
 
@@ -454,40 +647,33 @@ func TestMultiColumnLayout_Integration(t *testing.T) {
 		t.Fatalf("Expected 3 rendered periods, got %d", len(renderedPeriods))
 	}
 
-	// Test single column layout
 	result1 := styles.RenderColumnsInRows(renderedPeriods, 1)
 	if result1 == "" {
 		t.Error("Single column layout should not be empty")
 	}
-	// Count periods by counting "Week:" headers
 	weekCount1 := strings.Count(result1, "Week:")
 	if weekCount1 != len(renderedPeriods) {
 		t.Errorf("Single column should have %d periods, got %d", len(renderedPeriods), weekCount1)
 	}
 
-	// Test two column layout
 	result2 := styles.RenderColumnsInRows(renderedPeriods, 2)
 	if result2 == "" {
 		t.Error("Two column layout should not be empty")
 	}
-	// Verify all periods are present
 	weekCount2 := strings.Count(result2, "Week:")
 	if weekCount2 != len(renderedPeriods) {
 		t.Errorf("Two column layout should have %d periods, got %d", len(renderedPeriods), weekCount2)
 	}
 
-	// Test three column layout
 	result3 := styles.RenderColumnsInRows(renderedPeriods, 3)
 	if result3 == "" {
 		t.Error("Three column layout should not be empty")
 	}
-	// Verify all periods are present
 	weekCount3 := strings.Count(result3, "Week:")
 	if weekCount3 != len(renderedPeriods) {
 		t.Errorf("Three column layout should have %d periods, got %d", len(renderedPeriods), weekCount3)
 	}
 
-	// Verify content width measurement
 	if len(renderedPeriods) > 0 {
 		width := styles.MeasureContent(renderedPeriods[0])
 		if width == 0 {

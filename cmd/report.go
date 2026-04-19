@@ -31,18 +31,37 @@ func getMonthBounds(t time.Time) (start, end time.Time) {
 	return start, end
 }
 
-// splitIntoPeriods splits a date range into weekly or monthly periods
-func splitIntoPeriods(start, end time.Time, monthly bool) []struct{ start, end time.Time } {
+// getDayBounds returns the start (00:00:00) and end (23:59:59) of the given date
+func getDayBounds(t time.Time) (start, end time.Time) {
+	start = time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
+	end = time.Date(t.Year(), t.Month(), t.Day(), 23, 59, 59, 0, t.Location())
+	return
+}
+
+// getYearBounds returns Jan 1 and Dec 31 of the year containing the given date
+func getYearBounds(t time.Time) (start, end time.Time) {
+	start = time.Date(t.Year(), 1, 1, 0, 0, 0, 0, t.Location())
+	end = time.Date(t.Year(), 12, 31, 23, 59, 59, 0, t.Location())
+	return
+}
+
+// splitIntoPeriods splits a date range into periods based on the breakdown timeframe
+func splitIntoPeriods(start, end time.Time, breakdown model.GoalTimeframe) []struct{ start, end time.Time } {
 	var periods []struct{ start, end time.Time }
 
 	current := start
 	for current.Before(end) || current.Equal(end) {
 		var periodStart, periodEnd time.Time
 
-		if monthly {
-			periodStart, periodEnd = getMonthBounds(current)
-		} else {
+		switch breakdown {
+		case model.GoalDaily:
+			periodStart, periodEnd = getDayBounds(current)
+		case model.GoalWeekly:
 			periodStart, periodEnd = getWeekBounds(current)
+		case model.GoalMonthly:
+			periodStart, periodEnd = getMonthBounds(current)
+		case model.GoalYearly:
+			periodStart, periodEnd = getYearBounds(current)
 		}
 
 		if periodStart.Before(start) {
@@ -54,28 +73,36 @@ func splitIntoPeriods(start, end time.Time, monthly bool) []struct{ start, end t
 
 		periods = append(periods, struct{ start, end time.Time }{periodStart, periodEnd})
 
-		if monthly {
-			// Move to first day of next month
-			current = time.Date(current.Year(), current.Month(), 1, 0, 0, 0, 0, current.Location()).AddDate(0, 1, 0)
-		} else {
-			// Move to next Monday (beginning of next week)
+		switch breakdown {
+		case model.GoalDaily:
+			current = time.Date(current.Year(), current.Month(), current.Day(), 0, 0, 0, 0, current.Location()).AddDate(0, 0, 1)
+		case model.GoalWeekly:
 			currentWeekStart, _ := getWeekBounds(current)
 			current = currentWeekStart.AddDate(0, 0, 7)
+		case model.GoalMonthly:
+			current = time.Date(current.Year(), current.Month(), 1, 0, 0, 0, 0, current.Location()).AddDate(0, 1, 0)
+		case model.GoalYearly:
+			current = time.Date(current.Year()+1, 1, 1, 0, 0, 0, 0, current.Location())
 		}
 	}
 
 	return periods
 }
 
-func renderPeriod(report *model.ProjectReport, period struct{ start, end time.Time }, weekly, monthly bool) string {
+func renderPeriod(report *model.ProjectReport, period struct{ start, end time.Time }, breakdown model.GoalTimeframe) string {
 	var parts []string
 
-	if monthly {
-		parts = append(parts, styles.SubHeader(fmt.Sprintf("Month: %s", period.start.Format("January 2006"))))
-	} else {
+	switch breakdown {
+	case model.GoalDaily:
+		parts = append(parts, styles.SubHeader(fmt.Sprintf("Day: %s", period.start.Format("Monday, 2006-01-02"))))
+	case model.GoalWeekly:
 		parts = append(parts, styles.SubHeader(fmt.Sprintf("Week: %s to %s",
 			period.start.Format("2006-01-02"),
 			period.end.Format("2006-01-02"))))
+	case model.GoalMonthly:
+		parts = append(parts, styles.SubHeader(fmt.Sprintf("Month: %s", period.start.Format("January 2006"))))
+	case model.GoalYearly:
+		parts = append(parts, styles.SubHeader(fmt.Sprintf("Year: %d", period.start.Year())))
 	}
 
 	table := styles.NewStyledTable()
@@ -96,7 +123,8 @@ func renderPeriod(report *model.ProjectReport, period struct{ start, end time.Ti
 
 	parts = append(parts, styles.RenderTable(table))
 
-	if weekly && len(report.DayBreakdowns) > 0 {
+	// Day breakdown for weekly
+	if breakdown == model.GoalWeekly && len(report.DayBreakdowns) > 0 {
 		parts = append(parts, "")
 		parts = append(parts, styles.SubHeader("Day Breakdown"))
 
@@ -112,6 +140,38 @@ func renderPeriod(report *model.ProjectReport, period struct{ start, end time.Ti
 		parts = append(parts, styles.RenderTable(dayTable))
 	}
 
+	// Date breakdown for monthly
+	if breakdown == model.GoalMonthly && len(report.DateBreakdowns) > 0 {
+		parts = append(parts, "")
+		parts = append(parts, styles.SubHeader("Day Breakdown"))
+
+		dateTable := styles.NewStyledTable()
+		dateTable.Headers("Date", "Duration")
+
+		for _, db := range report.DateBreakdowns {
+			dateLabel := db.Date.Format("Mon, 2006-01-02")
+			durationStr := styles.FormatDuration(db.Duration)
+			dateTable.Row(dateLabel, durationStr)
+		}
+
+		parts = append(parts, styles.RenderTable(dateTable))
+	}
+
+	// Month breakdown for yearly
+	if breakdown == model.GoalYearly && len(report.MonthBreakdowns) > 0 {
+		parts = append(parts, "")
+		parts = append(parts, styles.SubHeader("Month Breakdown"))
+
+		monthTable := styles.NewStyledTable()
+		monthTable.Headers("Month", "Duration")
+
+		for _, mb := range report.MonthBreakdowns {
+			monthTable.Row(mb.Month.String(), styles.FormatDuration(mb.Duration))
+		}
+
+		parts = append(parts, styles.RenderTable(monthTable))
+	}
+
 	return strings.Join(parts, "\n")
 }
 
@@ -119,23 +179,37 @@ func newReportCmd() *cobra.Command {
 	var projectName string
 	var startDate string
 	var endDate string
-	var monthly bool
-	var weekly bool
+	var breakdownFlag string
 	var columnCount int
 
 	cmd := &cobra.Command{
 		Use:   "report",
 		Short: "Generate a report for a project",
-		Long:  `Generate a report showing tracked time vs target for a specific project within a time range, grouped by week or month.`,
+		Long:  `Generate a report showing tracked time vs target for a specific project within a time range, grouped by day, week, month, or year.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if projectName == "" {
 				return logicErr("project name is required")
 			}
-			if weekly && monthly {
-				return logicErr("cannot use both --weekly and --monthly flags")
-			}
-			if !weekly && !monthly {
-				weekly = true
+
+			// Determine breakdown
+			var breakdown model.GoalTimeframe
+			if breakdownFlag != "" {
+				var err error
+				breakdown, err = model.ParseGoalTimeframe(breakdownFlag)
+				if err != nil {
+					return logicErr(err.Error())
+				}
+			} else {
+				// Infer from project's goal timeframe
+				project, err := store.GetProjectByName(projectName)
+				if err != nil {
+					return logicErr(err.Error())
+				}
+				if project.GoalDuration > 0 {
+					breakdown = project.GoalTimeframe
+				} else {
+					breakdown = model.GoalWeekly
+				}
 			}
 
 			var start, end time.Time
@@ -150,10 +224,15 @@ func newReportCmd() *cobra.Command {
 				}
 				start = time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, start.Location())
 			} else {
-				if monthly {
-					start, _ = getMonthBounds(now)
-				} else {
+				switch breakdown {
+				case model.GoalDaily:
+					start, _ = getDayBounds(now)
+				case model.GoalWeekly:
 					start, _ = getWeekBounds(now)
+				case model.GoalMonthly:
+					start, _ = getMonthBounds(now)
+				case model.GoalYearly:
+					start, _ = getYearBounds(now)
 				}
 			}
 
@@ -164,21 +243,22 @@ func newReportCmd() *cobra.Command {
 				}
 				end = time.Date(end.Year(), end.Month(), end.Day(), 23, 59, 59, 0, end.Location())
 			} else {
-				if monthly {
-					_, end = getMonthBounds(now)
-				} else {
+				switch breakdown {
+				case model.GoalDaily:
+					_, end = getDayBounds(now)
+				case model.GoalWeekly:
 					_, end = getWeekBounds(now)
+				case model.GoalMonthly:
+					_, end = getMonthBounds(now)
+				case model.GoalYearly:
+					_, end = getYearBounds(now)
 				}
 			}
 
-			periods := splitIntoPeriods(start, end, monthly)
+			periods := splitIntoPeriods(start, end, breakdown)
 
 			fmt.Println(styles.Title(fmt.Sprintf("Report for project '%s'", projectName)))
-			if monthly {
-				fmt.Println(styles.Subtle("Grouping: Monthly"))
-			} else {
-				fmt.Println(styles.Subtle("Grouping: Weekly"))
-			}
+			fmt.Println(styles.Subtle(fmt.Sprintf("Grouping: %s", breakdown.Label())))
 			fmt.Println()
 
 			var totalTracked time.Duration
@@ -189,12 +269,16 @@ func newReportCmd() *cobra.Command {
 				queryEnd := period.end.Add(1 * time.Second)
 
 				var report *model.ProjectReport
-				var err error
 
-				if weekly {
-					report, err = store.GetProjectReportWithDayBreakdown(projectName, period.start, queryEnd)
-				} else {
+				switch breakdown {
+				case model.GoalDaily:
 					report, err = store.GetProjectReport(projectName, period.start, queryEnd)
+				case model.GoalWeekly:
+					report, err = store.GetProjectReportWithDayBreakdown(projectName, period.start, queryEnd)
+				case model.GoalMonthly:
+					report, err = store.GetProjectReportWithDateBreakdown(projectName, period.start, queryEnd)
+				case model.GoalYearly:
+					report, err = store.GetProjectReportWithMonthBreakdown(projectName, period.start, queryEnd)
 				}
 				if err != nil {
 					return logicErr(err.Error())
@@ -203,7 +287,7 @@ func newReportCmd() *cobra.Command {
 				totalTracked += report.TrackedDuration
 				totalTarget += report.TargetDuration
 
-				rendered := renderPeriod(report, period, weekly, monthly)
+				rendered := renderPeriod(report, period, breakdown)
 				renderedPeriods = append(renderedPeriods, rendered)
 			}
 
@@ -250,8 +334,7 @@ func newReportCmd() *cobra.Command {
 	cmd.Flags().StringVarP(&projectName, "project", "p", "", "Project name (required)")
 	cmd.Flags().StringVar(&startDate, "start", "", "Start date (YYYY-MM-DD)")
 	cmd.Flags().StringVar(&endDate, "end", "", "End date (YYYY-MM-DD)")
-	cmd.Flags().BoolVarP(&weekly, "weekly", "w", false, "Group report by weeks (default)")
-	cmd.Flags().BoolVarP(&monthly, "monthly", "m", false, "Group report by months")
+	cmd.Flags().StringVarP(&breakdownFlag, "breakdown", "b", "", "Report breakdown: daily, weekly, monthly, yearly (default: matches project goal)")
 	cmd.Flags().IntVarP(&columnCount, "columns", "c", 0, "Number of columns (0=auto)")
 
 	return cmd

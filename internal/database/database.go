@@ -105,7 +105,10 @@ func (s *Store) GetProjectByName(name string) (*model.Project, error) {
 		}
 		return nil, fmt.Errorf("failed to query project by name: %w", err)
 	}
-	project.GoalTimeframe = model.GoalTimeframe(tf)
+	project.GoalTimeframe, err = model.ParseGoalTimeframe(tf)
+	if err != nil {
+		return nil, fmt.Errorf("invalid goal_timeframe in database: %w", err)
+	}
 	return &project, nil
 }
 
@@ -220,7 +223,11 @@ func (s *Store) GetAllProjects() ([]model.Project, error) {
 		if err := rows.Scan(&project.ID, &project.Name, &project.GoalDuration, &tf); err != nil {
 			return nil, fmt.Errorf("failed to scan project: %w", err)
 		}
-		project.GoalTimeframe = model.GoalTimeframe(tf)
+		parsedTF, parseErr := model.ParseGoalTimeframe(tf)
+		if parseErr != nil {
+			return nil, fmt.Errorf("invalid goal_timeframe in database: %w", parseErr)
+		}
+		project.GoalTimeframe = parsedTF
 		projects = append(projects, project)
 	}
 
@@ -340,7 +347,10 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, break
 		}
 		return nil, fmt.Errorf("failed to query project by name: %w", err)
 	}
-	goalTimeframe := model.GoalTimeframe(goalTimeframeStr)
+	goalTimeframe, err := model.ParseGoalTimeframe(goalTimeframeStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid goal_timeframe in database: %w", err)
+	}
 
 	// Query time entries within range
 	entriesQuery := `
@@ -358,9 +368,18 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, break
 	defer rows.Close()
 
 	var totalDuration time.Duration
-	dayDurations := make(map[time.Weekday]time.Duration)
-	monthDurations := make(map[time.Month]time.Duration)
-	dateDurations := make(map[time.Time]time.Duration)
+	var dayDurations map[time.Weekday]time.Duration
+	var monthDurations map[time.Month]time.Duration
+	var dateDurations map[time.Time]time.Duration
+
+	switch breakdown {
+	case reportBreakdownByWeekday:
+		dayDurations = make(map[time.Weekday]time.Duration)
+	case reportBreakdownByMonth:
+		monthDurations = make(map[time.Month]time.Duration)
+	case reportBreakdownByDate:
+		dateDurations = make(map[time.Time]time.Duration)
+	}
 
 	now := time.Now()
 	for rows.Next() {

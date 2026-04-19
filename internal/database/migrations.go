@@ -3,24 +3,25 @@ package database
 import "fmt"
 
 type migration struct {
-	version int
-	sql     string
+	version                 int
+	requiresTableRecreation bool
+	sql                     string
 }
 
 var migrations = []migration{
-	{1, `CREATE TABLE IF NOT EXISTS projects (
+	{1, false, `CREATE TABLE IF NOT EXISTS projects (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		name TEXT NOT NULL UNIQUE,
 		weekly_target INTEGER NOT NULL DEFAULT 0
 	)`},
-	{2, `CREATE TABLE IF NOT EXISTS time_entries (
+	{2, false, `CREATE TABLE IF NOT EXISTS time_entries (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		project_id INTEGER NOT NULL,
 		start_time DATETIME NOT NULL,
 		end_time DATETIME,
 		FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
 	)`},
-	{3, `
+	{3, true, `
 		CREATE TABLE projects_new (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL UNIQUE,
@@ -52,7 +53,7 @@ func (s *Store) migrate() error {
 		}
 
 		// Migration 3 requires foreign keys to be disabled for table recreation
-		if m.version == 3 {
+		if m.requiresTableRecreation {
 			if _, err := s.db.Exec("PRAGMA foreign_keys = OFF"); err != nil {
 				return fmt.Errorf("failed to disable foreign keys for migration %d: %w", m.version, err)
 			}
@@ -78,7 +79,7 @@ func (s *Store) migrate() error {
 		}
 
 		// Re-enable foreign keys after migration 3
-		if m.version == 3 {
+		if m.requiresTableRecreation {
 			if _, err := s.db.Exec("PRAGMA foreign_keys = ON"); err != nil {
 				return fmt.Errorf("failed to re-enable foreign keys after migration %d: %w", m.version, err)
 			}

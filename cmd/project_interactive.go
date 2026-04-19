@@ -11,6 +11,24 @@ import (
 
 const addNewProjectSentinel = int64(-1)
 
+func goalTimeframeOptions() []huh.Option[string] {
+	opts := make([]huh.Option[string], 0, len(model.ValidGoalTimeframes()))
+	for _, tf := range model.ValidGoalTimeframes() {
+		opts = append(opts, huh.NewOption(tf.Label(), string(tf)))
+	}
+	return opts
+}
+
+func validateGoalDuration(s string) error {
+	if s == "" {
+		return nil
+	}
+	if _, err := time.ParseDuration(s); err != nil {
+		return fmt.Errorf("invalid duration format")
+	}
+	return nil
+}
+
 func runProjectInteractiveMode() error {
 	for {
 		continueLoop, err := runProjectInteractiveSession()
@@ -134,24 +152,10 @@ func handleAddProject() error {
 				Title("Goal Duration").
 				Description("e.g., '40h', '8h', '160h' (leave empty for no goal)").
 				Value(&goalStr).
-				Validate(func(s string) error {
-					if s == "" {
-						return nil
-					}
-					_, err := time.ParseDuration(s)
-					if err != nil {
-						return fmt.Errorf("invalid duration format")
-					}
-					return nil
-				}),
+				Validate(validateGoalDuration),
 			huh.NewSelect[string]().
 				Title("Goal Timeframe").
-				Options(
-					huh.NewOption("Daily", "daily"),
-					huh.NewOption("Weekly", "weekly"),
-					huh.NewOption("Monthly", "monthly"),
-					huh.NewOption("Yearly", "yearly"),
-				).
+				Options(goalTimeframeOptions()...).
 				Value(&timeframe),
 		),
 	).WithTheme(huh.ThemeCatppuccin())
@@ -214,24 +218,10 @@ func handleEditProject(project model.Project) error {
 				Title("Goal Duration").
 				Description("e.g., '40h', '8h', '160h' (leave empty for no goal)").
 				Value(&goalStr).
-				Validate(func(s string) error {
-					if s == "" {
-						return nil
-					}
-					_, err := time.ParseDuration(s)
-					if err != nil {
-						return fmt.Errorf("invalid duration format")
-					}
-					return nil
-				}),
+				Validate(validateGoalDuration),
 			huh.NewSelect[string]().
 				Title("Goal Timeframe").
-				Options(
-					huh.NewOption("Daily", "daily"),
-					huh.NewOption("Weekly", "weekly"),
-					huh.NewOption("Monthly", "monthly"),
-					huh.NewOption("Yearly", "yearly"),
-				).
+				Options(goalTimeframeOptions()...).
 				Value(&timeframe),
 		),
 	).WithTheme(huh.ThemeCatppuccin())

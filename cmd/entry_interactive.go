@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/charmbracelet/huh"
+	"charm.land/huh/v2"
 	"github.com/fr-son/tt/internal/formatter"
 	"github.com/fr-son/tt/internal/styles"
 )
@@ -52,7 +52,7 @@ func runInteractiveSession(projectFilter string) (bool, error) {
 				Value(&selectedEntryID).
 				Height(defaultSelectHeight),
 		),
-	).WithTheme(huh.ThemeCatppuccin())
+	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
 
 	err = selectEntryForm.Run()
 	if err != nil {
@@ -71,7 +71,7 @@ func runInteractiveSession(projectFilter string) (bool, error) {
 				).
 				Value(&action),
 		),
-	).WithTheme(huh.ThemeCatppuccin())
+	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
 
 	err = actionForm.Run()
 	if err != nil {
@@ -100,7 +100,7 @@ func runInteractiveSession(projectFilter string) (bool, error) {
 				Title("Manage another entry?").
 				Value(&continueManaging),
 		),
-	).WithTheme(huh.ThemeCatppuccin())
+	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
 
 	err = continueForm.Run()
 	if err != nil {
@@ -153,7 +153,7 @@ func handleEditEntry(entryID int64) error {
 					return nil
 				}),
 		),
-	).WithTheme(huh.ThemeCatppuccin())
+	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
 
 	err = editForm.Run()
 	if err != nil {
@@ -249,7 +249,7 @@ func handleDeleteEntry(entryID int64) error {
 				Negative("No").
 				Value(&confirmDelete),
 		),
-	).WithTheme(huh.ThemeCatppuccin())
+	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
 
 	err = confirmForm.Run()
 	if err != nil {

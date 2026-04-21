@@ -5,7 +5,7 @@ package logger
 import (
 	"io"
 
-	"github.com/charmbracelet/log"
+	"charm.land/log/v2"
 )
 
 // Log is a no-op logger for release builds

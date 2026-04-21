@@ -5,7 +5,7 @@ package logger
 import (
 	"os"
 
-	"github.com/charmbracelet/log"
+	"charm.land/log/v2"
 )
 
 // Log is the global logger instance for debug output

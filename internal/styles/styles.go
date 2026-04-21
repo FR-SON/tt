@@ -14,12 +14,6 @@ const LeftMargin = 2
 // hasDarkBG is detected once at package init time.
 var hasDarkBG bool
 
-// HasDarkBG reports whether the terminal has a dark background.
-// Detected once at package init time.
-func HasDarkBG() bool {
-	return hasDarkBG
-}
-
 // Color palette resolved for the current terminal background.
 var (
 	ColorPrimary   color.Color

@@ -58,7 +58,7 @@ func Title(text string) string {
 	return marginStyle.Render(TitleStyle.Render(text))
 }
 
-func Header(text string) string {
+func header(text string) string {
 	return marginStyle.Render(HeaderStyle.Render(text))
 }
 
@@ -70,7 +70,7 @@ func Subtle(text string) string {
 	return marginStyle.Render(SubtleStyle.Render(text))
 }
 
-func Muted(text string) string {
+func muted(text string) string {
 	return marginStyle.Render(MutedStyle.Render(text))
 }
 

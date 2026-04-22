@@ -32,7 +32,7 @@ func RenderTable(t *table.Table) string {
 	return lipgloss.NewStyle().PaddingLeft(LeftMargin).Render(rendered)
 }
 
-func StyleHeaderRow(row, col int) lipgloss.Style {
+func styleHeaderRow(row, col int) lipgloss.Style {
 	return lipgloss.NewStyle().
 		Foreground(ColorPrimary).
 		Bold(true).
@@ -42,7 +42,7 @@ func StyleHeaderRow(row, col int) lipgloss.Style {
 func StyleDataRow(row, col int) lipgloss.Style {
 	if row == -1 {
 		// Header row
-		return StyleHeaderRow(row, col)
+		return styleHeaderRow(row, col)
 	}
 
 	// Alternating row colors for better readability
@@ -60,7 +60,7 @@ func StyleDataRow(row, col int) lipgloss.Style {
 
 func StyleHighlightRow(row, col int) lipgloss.Style {
 	if row == -1 {
-		return StyleHeaderRow(row, col)
+		return styleHeaderRow(row, col)
 	}
 
 	// All data rows use normal text style, not highlighted

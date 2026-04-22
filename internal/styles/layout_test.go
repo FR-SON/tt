@@ -183,9 +183,9 @@ func TestCountLines(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := CountLines(tt.content)
+			got := countLines(tt.content)
 			if got != tt.expected {
-				t.Errorf("CountLines() = %d; want %d", got, tt.expected)
+				t.Errorf("countLines() = %d; want %d", got, tt.expected)
 			}
 		})
 	}
@@ -236,32 +236,32 @@ func TestCreateVerticalDivider(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := CreateVerticalDivider(tt.height)
+			got := createVerticalDivider(tt.height)
 
 			if tt.wantMin == 0 {
 				if got != "" {
-					t.Errorf("CreateVerticalDivider(%d) should return empty string, got %q", tt.height, got)
+					t.Errorf("createVerticalDivider(%d) should return empty string, got %q", tt.height, got)
 				}
 				return
 			}
 
-			lines := CountLines(got)
+			lines := countLines(got)
 			if lines != tt.height {
-				t.Errorf("CreateVerticalDivider(%d) returned %d lines; want %d", tt.height, lines, tt.height)
+				t.Errorf("createVerticalDivider(%d) returned %d lines; want %d", tt.height, lines, tt.height)
 			}
 
 			// Check that divider contains the divider character
 			if !strings.Contains(got, DividerChar) {
-				t.Errorf("CreateVerticalDivider(%d) doesn't contain divider character", tt.height)
+				t.Errorf("createVerticalDivider(%d) doesn't contain divider character", tt.height)
 			}
 
 			// Check that first and last lines are empty (don't touch borders)
 			splitLines := strings.Split(got, "\n")
 			if len(splitLines) > 0 && strings.TrimSpace(splitLines[0]) != "" {
-				t.Errorf("CreateVerticalDivider(%d) first line should be empty", tt.height)
+				t.Errorf("createVerticalDivider(%d) first line should be empty", tt.height)
 			}
 			if len(splitLines) > 1 && strings.TrimSpace(splitLines[len(splitLines)-1]) != "" {
-				t.Errorf("CreateVerticalDivider(%d) last line should be empty", tt.height)
+				t.Errorf("createVerticalDivider(%d) last line should be empty", tt.height)
 			}
 		})
 	}
@@ -308,16 +308,16 @@ func TestPadToHeight(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := PadToHeight(tt.content, tt.targetHeight)
-			lines := CountLines(got)
+			got := padToHeight(tt.content, tt.targetHeight)
+			lines := countLines(got)
 
 			if lines != tt.wantLines {
-				t.Errorf("PadToHeight() resulted in %d lines; want %d", lines, tt.wantLines)
+				t.Errorf("padToHeight() resulted in %d lines; want %d", lines, tt.wantLines)
 			}
 
 			// Verify original content is preserved
 			if tt.content != "" && !strings.HasPrefix(got, tt.content) {
-				t.Errorf("PadToHeight() didn't preserve original content")
+				t.Errorf("padToHeight() didn't preserve original content")
 			}
 		})
 	}
@@ -395,11 +395,11 @@ func TestRenderColumns(t *testing.T) {
 			if len(tt.columns) > 1 {
 				// Multiple columns should have dividers
 				// Note: Very short content (single lines) may not generate visible dividers
-				// because CreateVerticalDivider needs height > 2 to generate content
+				// because createVerticalDivider needs height > 2 to generate content
 				if tt.want.hasDivider {
 					// For short content, dividers may be empty
 					// We'll check if either dividers exist OR content is too short
-					contentHeight := CountLines(tt.columns[0])
+					contentHeight := countLines(tt.columns[0])
 					if contentHeight > 2 && !strings.Contains(got, DividerChar) {
 						t.Errorf("RenderColumns() with multiple columns should have dividers when height > 2")
 					}
@@ -552,9 +552,9 @@ func TestStripLeftMargin(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := StripLeftMargin(tt.content)
+			got := stripLeftMargin(tt.content)
 			if got != tt.expected {
-				t.Errorf("StripLeftMargin() = %q; want %q", got, tt.expected)
+				t.Errorf("stripLeftMargin() = %q; want %q", got, tt.expected)
 			}
 		})
 	}

@@ -101,7 +101,7 @@ func TestTitle(t *testing.T) {
 }
 
 func TestHeader(t *testing.T) {
-	result := Header("Section Header")
+	result := header("Section Header")
 	if result == "" {
 		t.Error("Header returned empty string")
 	}
@@ -111,7 +111,7 @@ func TestHeader(t *testing.T) {
 }
 
 func TestMuted(t *testing.T) {
-	result := Muted("Secondary text")
+	result := muted("Secondary text")
 	if result == "" {
 		t.Error("Muted returned empty string")
 	}
@@ -174,8 +174,8 @@ func TestMessageFormatting(t *testing.T) {
 		{"Warning", Warning},
 		{"Info", Info},
 		{"Title", Title},
-		{"Header", Header},
-		{"Muted", Muted},
+		{"Header", header},
+		{"Muted", muted},
 		{"Bold", Bold},
 		{"Timer", Timer},
 	}

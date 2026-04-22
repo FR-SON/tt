@@ -71,7 +71,7 @@ func MeasureContent(content string) int {
 	return maxWidth
 }
 
-func CountLines(content string) int {
+func countLines(content string) int {
 	if content == "" {
 		return 0
 	}
@@ -79,7 +79,7 @@ func CountLines(content string) int {
 }
 
 // Strips margin so columns don't get double-margin when combined.
-func StripLeftMargin(content string) string {
+func stripLeftMargin(content string) string {
 	if content == "" {
 		return ""
 	}
@@ -99,7 +99,7 @@ func StripLeftMargin(content string) string {
 	return strings.Join(result, "\n")
 }
 
-func CreateVerticalDivider(height int) string {
+func createVerticalDivider(height int) string {
 	if height <= 2 {
 		return ""
 	}
@@ -126,8 +126,8 @@ func CreateVerticalDivider(height int) string {
 	return strings.Join(lines, "\n")
 }
 
-func PadToHeight(content string, targetHeight int) string {
-	currentHeight := CountLines(content)
+func padToHeight(content string, targetHeight int) string {
+	currentHeight := countLines(content)
 
 	if currentHeight >= targetHeight {
 		return content
@@ -153,13 +153,13 @@ func RenderColumns(columns []string) string {
 	// We'll add it back only to the leftmost column
 	strippedColumns := make([]string, len(columns))
 	for i, col := range columns {
-		strippedColumns[i] = StripLeftMargin(col)
+		strippedColumns[i] = stripLeftMargin(col)
 	}
 
 	// Find maximum height across all columns
 	maxHeight := 0
 	for _, col := range strippedColumns {
-		height := CountLines(col)
+		height := countLines(col)
 		if height > maxHeight {
 			maxHeight = height
 		}
@@ -168,11 +168,11 @@ func RenderColumns(columns []string) string {
 	// Pad all columns to same height
 	paddedColumns := make([]string, len(strippedColumns))
 	for i, col := range strippedColumns {
-		paddedColumns[i] = PadToHeight(col, maxHeight)
+		paddedColumns[i] = padToHeight(col, maxHeight)
 	}
 
 	// Create dividers with proper height
-	divider := CreateVerticalDivider(maxHeight)
+	divider := createVerticalDivider(maxHeight)
 	dividerWithSpacing := lipgloss.NewStyle().
 		PaddingLeft(DividerSpacing).
 		PaddingRight(DividerSpacing).

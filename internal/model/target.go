@@ -21,24 +21,24 @@ func CalculateTarget(goalDuration time.Duration, timeframe GoalTimeframe, period
 		dailyRate = float64(goalDuration) / 7.0
 	case GoalMonthly:
 		y, m, _ := periodStart.Date()
-		daysInMonth := float64(DaysInMonthOf(y, m))
+		daysInMonth := float64(daysInMonthOf(y, m))
 		dailyRate = float64(goalDuration) / daysInMonth
 	case GoalYearly:
 		y := periodStart.Year()
-		daysInYear := float64(DaysInYearOf(y))
+		daysInYear := float64(daysInYearOf(y))
 		dailyRate = float64(goalDuration) / daysInYear
 	}
 
 	return time.Duration(math.Round(dailyRate * periodDays))
 }
 
-func DaysInMonthOf(year int, month time.Month) int {
+func daysInMonthOf(year int, month time.Month) int {
 	first := time.Date(year, month, 1, 0, 0, 0, 0, time.UTC)
 	next := time.Date(year, month+1, 1, 0, 0, 0, 0, time.UTC)
 	return int(next.Sub(first).Hours() / 24)
 }
 
-func DaysInYearOf(year int) int {
+func daysInYearOf(year int) int {
 	start := time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC)
 	end := time.Date(year+1, 1, 1, 0, 0, 0, 0, time.UTC)
 	return int(end.Sub(start).Hours() / 24)

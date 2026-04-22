@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-// CalculateTarget computes the prorated target duration for a report period.
 // Uses actual calendar days for monthly/yearly precision.
 func CalculateTarget(goalDuration time.Duration, timeframe GoalTimeframe, periodStart, periodEnd time.Time) time.Duration {
 	if goalDuration == 0 {
@@ -33,14 +32,12 @@ func CalculateTarget(goalDuration time.Duration, timeframe GoalTimeframe, period
 	return time.Duration(math.Round(dailyRate * periodDays))
 }
 
-// DaysInMonthOf returns the number of days in the given month.
 func DaysInMonthOf(year int, month time.Month) int {
 	first := time.Date(year, month, 1, 0, 0, 0, 0, time.UTC)
 	next := time.Date(year, month+1, 1, 0, 0, 0, 0, time.UTC)
 	return int(next.Sub(first).Hours() / 24)
 }
 
-// DaysInYearOf returns 365 or 366 for the given year.
 func DaysInYearOf(year int) int {
 	start := time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC)
 	end := time.Date(year+1, 1, 1, 0, 0, 0, 0, time.UTC)

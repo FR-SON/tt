@@ -11,9 +11,8 @@ import (
 const (
 	MinColumnWidth       = 50
 	DefaultTerminalWidth = 80
-	// DividerSpacing is the space on each side of the divider
-	DividerSpacing = 2
-	DividerChar    = "│"
+	DividerSpacing       = 2
+	DividerChar          = "│"
 )
 
 func GetTerminalWidth() int {
@@ -54,7 +53,6 @@ func CalculateColumnCount(termWidth, contentWidth, columnFlag int) int {
 	return columns
 }
 
-// MeasureContent returns the display width of content (without ANSI codes)
 func MeasureContent(content string) int {
 	if content == "" {
 		return 0
@@ -73,7 +71,6 @@ func MeasureContent(content string) int {
 	return maxWidth
 }
 
-// CountLines returns the number of lines in the content
 func CountLines(content string) int {
 	if content == "" {
 		return 0
@@ -81,8 +78,7 @@ func CountLines(content string) int {
 	return strings.Count(content, "\n") + 1
 }
 
-// StripLeftMargin removes the left margin from rendered content
-// This is used when combining columns to avoid double-margin
+// Strips margin so columns don't get double-margin when combined.
 func StripLeftMargin(content string) string {
 	if content == "" {
 		return ""
@@ -143,8 +139,6 @@ func PadToHeight(content string, targetHeight int) string {
 	return content + paddingLines
 }
 
-// RenderColumns renders multiple columns side-by-side with dividers
-// If only one column, returns it without dividers
 func RenderColumns(columns []string) string {
 	if len(columns) == 0 {
 		return ""

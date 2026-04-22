@@ -5,16 +5,12 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// formTheme holds the current huh form theme, rebuilt on each Init call.
 var formTheme huh.ThemeFunc
 
-// FormTheme returns the current huh form theme built from the loaded config.
 func FormTheme() huh.Theme {
 	return formTheme
 }
 
-// buildFormTheme returns a ThemeFunc closure that applies config colors.
-//
 // Color mapping (config → theme role):
 //
 //	primary         → titles, note titles, directory, text input cursor

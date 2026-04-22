@@ -5,14 +5,12 @@ import (
 	"time"
 )
 
-// Time format constants
 const (
 	DateTimeFormat = "2006-01-02 15:04"
 	TimeOnlyFormat = "15:04"
 	DateOnlyFormat = "2006-01-02"
 )
 
-// FormatTime returns formatted time string or "active" for nil.
 func FormatTime(t *time.Time) string {
 	if t == nil {
 		return "active"
@@ -20,7 +18,6 @@ func FormatTime(t *time.Time) string {
 	return t.Format(DateTimeFormat)
 }
 
-// FormatTimeShort returns short time string or "active" for nil.
 func FormatTimeShort(t *time.Time) string {
 	if t == nil {
 		return "active"
@@ -28,7 +25,6 @@ func FormatTimeShort(t *time.Time) string {
 	return t.Format(TimeOnlyFormat)
 }
 
-// FormatDuration calculates and formats duration, or returns "active" for ongoing.
 func FormatDuration(start time.Time, end *time.Time) string {
 	if end == nil {
 		return FormatDurationSimple(time.Since(start))
@@ -36,7 +32,6 @@ func FormatDuration(start time.Time, end *time.Time) string {
 	return FormatDurationSimple(end.Sub(start))
 }
 
-// FormatDurationSimple formats a duration without color.
 func FormatDurationSimple(d time.Duration) string {
 	d = d.Round(time.Second)
 

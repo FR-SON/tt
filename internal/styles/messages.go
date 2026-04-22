@@ -14,10 +14,7 @@ const (
 	IconError   = "✗"
 	IconWarning = "⚠"
 	IconInfo    = "ℹ"
-	IconArrow   = "→"
-	IconBullet  = "•"
 	IconTimer   = "⏱"
-	IconCheck   = "✔"
 )
 
 func Success(msg string) string {

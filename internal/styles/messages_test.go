@@ -152,10 +152,7 @@ func TestIcons(t *testing.T) {
 		{"IconError", IconError},
 		{"IconWarning", IconWarning},
 		{"IconInfo", IconInfo},
-		{"IconArrow", IconArrow},
-		{"IconBullet", IconBullet},
 		{"IconTimer", IconTimer},
-		{"IconCheck", IconCheck},
 	}
 
 	for _, ic := range icons {

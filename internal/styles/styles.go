@@ -68,7 +68,7 @@ func Init(cfg config.Config) {
 	ColorBase = cfg.Colors.Base.ToColor(hasDarkBG)
 
 	initStyles()
-	formTheme = buildFormTheme(cfg)
+	formTheme = buildFormTheme()
 }
 
 func initStyles() {

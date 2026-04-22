@@ -3,7 +3,6 @@ package styles
 import (
 	"charm.land/huh/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/fr-son/tt/internal/config"
 )
 
 // formTheme holds the current huh form theme, rebuilt on each Init call.
@@ -26,21 +25,18 @@ func FormTheme() huh.Theme {
 //	muted           → descriptions, placeholders, help text
 //	base            → blurred button background, focused button fg
 //	border_highlight → focused field border
-func buildFormTheme(cfg config.Config) huh.ThemeFunc {
+func buildFormTheme() huh.ThemeFunc {
 	return func(_ bool) *huh.Styles {
-		// Use the package-level hasDarkBG (detected synchronously via
-		// lipgloss.HasDarkBackground at init time)
 		t := huh.ThemeBase(hasDarkBG)
-		ld := lipgloss.LightDark(hasDarkBG)
 
-		primary := ld(lipgloss.Color(cfg.Colors.Primary.Light), lipgloss.Color(cfg.Colors.Primary.Dark))
-		secondary := ld(lipgloss.Color(cfg.Colors.Secondary.Light), lipgloss.Color(cfg.Colors.Secondary.Dark))
-		success := ld(lipgloss.Color(cfg.Colors.Success.Light), lipgloss.Color(cfg.Colors.Success.Dark))
-		errColor := ld(lipgloss.Color(cfg.Colors.Error.Light), lipgloss.Color(cfg.Colors.Error.Dark))
-		text := ld(lipgloss.Color(cfg.Colors.Text.Light), lipgloss.Color(cfg.Colors.Text.Dark))
-		muted := ld(lipgloss.Color(cfg.Colors.Muted.Light), lipgloss.Color(cfg.Colors.Muted.Dark))
-		base := ld(lipgloss.Color(cfg.Colors.Base.Light), lipgloss.Color(cfg.Colors.Base.Dark))
-		borderHL := ld(lipgloss.Color(cfg.Colors.BorderHighlight.Light), lipgloss.Color(cfg.Colors.BorderHighlight.Dark))
+		primary := ColorPrimary
+		secondary := ColorSecondary
+		success := ColorSuccess
+		errColor := ColorError
+		text := ColorText
+		muted := ColorMuted
+		base := ColorBase
+		borderHL := ColorBorderHighlight
 
 		// Focused field styles.
 		t.Focused.Base = t.Focused.Base.BorderForeground(borderHL)

@@ -52,7 +52,7 @@ func runInteractiveSession(projectFilter string) (bool, error) {
 				Value(&selectedEntryID).
 				Height(defaultSelectHeight),
 		),
-	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
+	).WithTheme(styles.FormTheme())
 
 	err = selectEntryForm.Run()
 	if err != nil {
@@ -71,7 +71,7 @@ func runInteractiveSession(projectFilter string) (bool, error) {
 				).
 				Value(&action),
 		),
-	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
+	).WithTheme(styles.FormTheme())
 
 	err = actionForm.Run()
 	if err != nil {
@@ -100,7 +100,7 @@ func runInteractiveSession(projectFilter string) (bool, error) {
 				Title("Manage another entry?").
 				Value(&continueManaging),
 		),
-	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
+	).WithTheme(styles.FormTheme())
 
 	err = continueForm.Run()
 	if err != nil {
@@ -153,7 +153,7 @@ func handleEditEntry(entryID int64) error {
 					return nil
 				}),
 		),
-	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
+	).WithTheme(styles.FormTheme())
 
 	err = editForm.Run()
 	if err != nil {
@@ -249,7 +249,7 @@ func handleDeleteEntry(entryID int64) error {
 				Negative("No").
 				Value(&confirmDelete),
 		),
-	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
+	).WithTheme(styles.FormTheme())
 
 	err = confirmForm.Run()
 	if err != nil {

@@ -65,7 +65,7 @@ func runProjectInteractiveSession() (bool, error) {
 				Value(&selectedID).
 				Height(defaultSelectHeight),
 		),
-	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
+	).WithTheme(styles.FormTheme())
 
 	if err := selectForm.Run(); err != nil {
 		return false, err
@@ -96,7 +96,7 @@ func runProjectInteractiveSession() (bool, error) {
 					).
 					Value(&action),
 			),
-		).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
+		).WithTheme(styles.FormTheme())
 
 		if err := actionForm.Run(); err != nil {
 			return false, err
@@ -123,7 +123,7 @@ func runProjectInteractiveSession() (bool, error) {
 				Title("Manage another project?").
 				Value(&continueManaging),
 		),
-	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
+	).WithTheme(styles.FormTheme())
 
 	if err := continueForm.Run(); err != nil {
 		return false, err
@@ -158,7 +158,7 @@ func handleAddProject() error {
 				Options(goalTimeframeOptions()...).
 				Value(&timeframe),
 		),
-	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
+	).WithTheme(styles.FormTheme())
 
 	if err := addForm.Run(); err != nil {
 		return err
@@ -224,7 +224,7 @@ func handleEditProject(project model.Project) error {
 				Options(goalTimeframeOptions()...).
 				Value(&timeframe),
 		),
-	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
+	).WithTheme(styles.FormTheme())
 
 	if err := editForm.Run(); err != nil {
 		return err
@@ -294,7 +294,7 @@ func handleDeleteProject(project model.Project) error {
 				Negative("No").
 				Value(&confirmDelete),
 		),
-	).WithTheme(huh.ThemeFunc(huh.ThemeCatppuccin))
+	).WithTheme(styles.FormTheme())
 
 	if err := confirmForm.Run(); err != nil {
 		return err

@@ -191,7 +191,6 @@ func newReportCmd() *cobra.Command {
 				return logicErr("project name is required")
 			}
 
-			// Determine breakdown
 			var breakdown model.GoalTimeframe
 			if breakdownFlag != "" {
 				var err error

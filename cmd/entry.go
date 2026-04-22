@@ -9,7 +9,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Command display constants
 const (
 	defaultEntryLimit   = 10
 	defaultSelectHeight = 10

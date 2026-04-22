@@ -68,7 +68,6 @@ func (s *Store) getActiveEntryForProject(projectID int64) (*model.TimeEntry, err
 	query := "SELECT id, project_id, start_time FROM time_entries WHERE project_id = ? AND end_time IS NULL"
 
 	entry := &model.TimeEntry{}
-	// We expect at most one row, so we use QueryRow.
 	err := s.db.QueryRow(query, projectID).Scan(&entry.ID, &entry.ProjectID, &entry.StartTime)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -338,7 +337,6 @@ func (s *Store) getProjectReport(projectName string, start, end time.Time, break
 	var goalDuration time.Duration
 	var goalTimeframeStr string
 
-	// Get project details
 	query := "SELECT id, goal_duration, goal_timeframe FROM projects WHERE name = ?"
 	err := s.db.QueryRow(query, projectName).Scan(&projectID, &goalDuration, &goalTimeframeStr)
 	if err != nil {

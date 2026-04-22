@@ -6,7 +6,6 @@ import (
 
 	"github.com/fr-son/tt/internal/config"
 	"github.com/fr-son/tt/internal/database"
-	"github.com/fr-son/tt/internal/logger"
 	"github.com/fr-son/tt/internal/styles"
 	"github.com/spf13/cobra"
 )
@@ -31,6 +30,10 @@ var rootCmd = &cobra.Command{
 	},
 }
 
+func RootCmd() *cobra.Command {
+	return rootCmd
+}
+
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(1)
@@ -41,7 +44,6 @@ func Execute() {
 }
 
 func init() {
-	logger.Log.Debug("Initializing root command...")
 	cobra.OnInitialize(initConfig, initDatabase)
 	rootCmd.AddCommand(newProjectCmd())
 	rootCmd.AddCommand(newStartCmd())

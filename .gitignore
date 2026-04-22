@@ -5,4 +5,7 @@ tt
 
 .DS_Store
 
-AGENTS.md
+# Hugo build artifacts
+docs/public/
+docs/resources/
+docs/.hugo_build.lock

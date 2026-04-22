@@ -45,6 +45,10 @@ setup-hooks:
 	chmod +x "$hooks_dir/pre-commit"
 	echo "Pre-commit hook installed to $hooks_dir"
 
+# Generate CLI reference docs from cobra command tree into docs/cli/
+gen-docs:
+    go run ./docs
+
 # Clean up built binaries
 clean:
 	rm -f tt

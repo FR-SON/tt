@@ -1,0 +1,23 @@
+baseURL = 'https://fr-son.github.io/tt/'
+title = 'tt — Time Tracking CLI'
+theme = 'hugo-book'
+
+enableGitInfo = true
+disableKinds = ['taxonomy', 'term']
+
+[markup.goldmark.renderer]
+  unsafe = true
+
+[markup.tableOfContents]
+  startLevel = 2
+
+[markup.highlight]
+  style = 'catppuccin-macchiato'
+
+[params]
+  BookTheme = 'auto'
+  BookSection = 'docs'
+  BookSearch = true
+  BookRepo = 'https://github.com/fr-son/tt'
+  BookEditLink = 'https://github.com/fr-son/tt/edit/main/docs/{{ .Path }}'
+  BookToC = true

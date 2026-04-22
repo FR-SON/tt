@@ -13,7 +13,7 @@ import (
 )
 
 func main() {
-	outDir := "docs/content/commands"
+	outDir := "docs/content/docs/reference/commands"
 	if len(os.Args) > 1 {
 		outDir = os.Args[1]
 	}

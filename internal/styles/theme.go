@@ -27,9 +27,11 @@ func FormTheme() huh.Theme {
 //	base            → blurred button background, focused button fg
 //	border_highlight → focused field border
 func buildFormTheme(cfg config.Config) huh.ThemeFunc {
-	return func(isDark bool) *huh.Styles {
-		t := huh.ThemeBase(isDark)
-		ld := lipgloss.LightDark(isDark)
+	return func(_ bool) *huh.Styles {
+		// Use the package-level hasDarkBG (detected synchronously via
+		// lipgloss.HasDarkBackground at init time)
+		t := huh.ThemeBase(hasDarkBG)
+		ld := lipgloss.LightDark(hasDarkBG)
 
 		primary := ld(lipgloss.Color(cfg.Colors.Primary.Light), lipgloss.Color(cfg.Colors.Primary.Dark))
 		secondary := ld(lipgloss.Color(cfg.Colors.Secondary.Light), lipgloss.Color(cfg.Colors.Secondary.Dark))

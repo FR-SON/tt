@@ -41,7 +41,6 @@ func setupTestStore(t *testing.T) (*database.Store, func()) {
 	return testStore, cleanup
 }
 
-// Test project commands through the store layer
 func TestProjectCommands(t *testing.T) {
 	testStore, cleanup := setupTestStore(t)
 	defer cleanup()

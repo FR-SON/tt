@@ -128,7 +128,7 @@ func TestCalculateTarget(t *testing.T) {
 	}
 }
 
-func TestDaysInMonthOf(t *testing.T) {
+func TestDaysInMonth(t *testing.T) {
 	tests := []struct {
 		name     string
 		year     int
@@ -143,15 +143,15 @@ func TestDaysInMonthOf(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := DaysInMonthOf(tt.year, tt.month)
+			got := daysInMonthOf(tt.year, tt.month)
 			if got != tt.expected {
-				t.Errorf("DaysInMonthOf(%d, %v) = %d, want %d", tt.year, tt.month, got, tt.expected)
+				t.Errorf("daysInMonthOf(%d, %v) = %d, want %d", tt.year, tt.month, got, tt.expected)
 			}
 		})
 	}
 }
 
-func TestDaysInYearOf(t *testing.T) {
+func TestDaysInYear(t *testing.T) {
 	tests := []struct {
 		name     string
 		year     int
@@ -163,9 +163,9 @@ func TestDaysInYearOf(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := DaysInYearOf(tt.year)
+			got := daysInYearOf(tt.year)
 			if got != tt.expected {
-				t.Errorf("DaysInYearOf(%d) = %d, want %d", tt.year, got, tt.expected)
+				t.Errorf("daysInYearOf(%d) = %d, want %d", tt.year, got, tt.expected)
 			}
 		})
 	}

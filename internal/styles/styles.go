@@ -8,13 +8,10 @@ import (
 	"github.com/fr-son/tt/internal/config"
 )
 
-// LeftMargin defines the consistent left margin for all output
 const LeftMargin = 2
 
-// hasDarkBG is detected once at package init time.
 var hasDarkBG bool
 
-// Color palette resolved for the current terminal background.
 var (
 	ColorPrimary   color.Color
 	ColorSecondary color.Color
@@ -31,7 +28,6 @@ var (
 	ColorBase            color.Color
 )
 
-// Reusable text styles
 var (
 	TitleStyle     lipgloss.Style
 	HeaderStyle    lipgloss.Style
@@ -52,7 +48,6 @@ func init() {
 	Init(config.Default())
 }
 
-// Init applies the given config to all color and style variables.
 func Init(cfg config.Config) {
 	ColorPrimary = cfg.Colors.Primary.ToColor(hasDarkBG)
 	ColorSecondary = cfg.Colors.Secondary.ToColor(hasDarkBG)

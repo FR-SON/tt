@@ -9,7 +9,6 @@ import (
 	"github.com/fr-son/tt/internal/formatter"
 )
 
-// NewStyledTable creates a new table with default styling
 func NewStyledTable() *table.Table {
 	t := table.New().
 		Border(lipgloss.RoundedBorder()).
@@ -19,7 +18,6 @@ func NewStyledTable() *table.Table {
 	return t
 }
 
-// NewHighlightTable creates a table with emphasized styling
 func NewHighlightTable() *table.Table {
 	t := table.New().
 		Border(lipgloss.RoundedBorder()).
@@ -29,25 +27,22 @@ func NewHighlightTable() *table.Table {
 	return t
 }
 
-// RenderTable renders a table with consistent left padding
 func RenderTable(t *table.Table) string {
 	rendered := t.Render()
 	return lipgloss.NewStyle().PaddingLeft(LeftMargin).Render(rendered)
 }
 
-// StyleHeaderRow returns style for table header cells
-func StyleHeaderRow(row, col int) lipgloss.Style {
+func styleHeaderRow(row, col int) lipgloss.Style {
 	return lipgloss.NewStyle().
 		Foreground(ColorPrimary).
 		Bold(true).
 		Padding(0, 1)
 }
 
-// StyleDataRow returns style for regular data cells with alternating row colors
 func StyleDataRow(row, col int) lipgloss.Style {
 	if row == -1 {
 		// Header row
-		return StyleHeaderRow(row, col)
+		return styleHeaderRow(row, col)
 	}
 
 	// Alternating row colors for better readability
@@ -63,10 +58,9 @@ func StyleDataRow(row, col int) lipgloss.Style {
 		Background(ColorSurface)
 }
 
-// StyleHighlightRow returns style for highlighted rows
 func StyleHighlightRow(row, col int) lipgloss.Style {
 	if row == -1 {
-		return StyleHeaderRow(row, col)
+		return styleHeaderRow(row, col)
 	}
 
 	// All data rows use normal text style, not highlighted
@@ -75,7 +69,6 @@ func StyleHighlightRow(row, col int) lipgloss.Style {
 		Padding(0, 1)
 }
 
-// FormatDuration formats a duration with color coding based on length
 func FormatDuration(d time.Duration) string {
 	formatted := formatter.FormatDurationSimple(d)
 
@@ -92,7 +85,6 @@ func FormatDuration(d time.Duration) string {
 	return MutedStyle.Render(formatted)
 }
 
-// FormatPercentage formats a percentage with color coding based on value
 func FormatPercentage(val float64) string {
 	formatted := fmt.Sprintf("%.1f%%", val)
 

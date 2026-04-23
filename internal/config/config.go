@@ -16,7 +16,6 @@ type ColorPair struct {
 	Dark  string `toml:"dark"`
 }
 
-// ToColor resolves the ColorPair to a single color.Color based on background.
 func (cp ColorPair) ToColor(hasDarkBG bool) color.Color {
 	return lipgloss.LightDark(hasDarkBG)(lipgloss.Color(cp.Light), lipgloss.Color(cp.Dark))
 }
@@ -37,7 +36,6 @@ type ColorsConfig struct {
 	Base            *ColorPair `toml:"base"`
 }
 
-// Config is the top-level configuration.
 type Config struct {
 	UseTerminalColors bool         `toml:"use_terminal_colors"`
 	Colors            ColorsConfig `toml:"colors"`
@@ -49,7 +47,6 @@ var colorNames = []string{
 	"text", "border", "border_highlight", "negative", "surface", "base",
 }
 
-// Default returns the Catppuccin hex color defaults.
 func Default() Config {
 	return Config{
 		Colors: ColorsConfig{
@@ -69,7 +66,6 @@ func Default() Config {
 	}
 }
 
-// DefaultTerminal returns ANSI number defaults for terminal-native colors.
 func DefaultTerminal() Config {
 	return Config{
 		UseTerminalColors: true,
@@ -152,7 +148,6 @@ func Load(path string) (Config, []string, error) {
 	return merged, warnings, nil
 }
 
-// colorsSlice returns pointers to each ColorPair pointer field for iteration.
 func colorsSlice(c *ColorsConfig) []*(*ColorPair) {
 	return []**ColorPair{
 		&c.Primary, &c.Secondary, &c.Success, &c.Warning, &c.Error, &c.Muted,

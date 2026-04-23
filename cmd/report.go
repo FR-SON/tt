@@ -11,7 +11,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// getWeekBounds returns the Monday and Sunday (inclusive) of the week containing the given date
 func getWeekBounds(t time.Time) (start, end time.Time) {
 	offset := int(t.Weekday()) - 1
 	if offset < 0 {
@@ -23,7 +22,6 @@ func getWeekBounds(t time.Time) (start, end time.Time) {
 	return start, end
 }
 
-// getMonthBounds returns the first and last day of the month containing the given date
 func getMonthBounds(t time.Time) (start, end time.Time) {
 	start = time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, t.Location())
 	// Last day of month is first day of next month minus 1 second
@@ -31,21 +29,18 @@ func getMonthBounds(t time.Time) (start, end time.Time) {
 	return start, end
 }
 
-// getDayBounds returns the start (00:00:00) and end (23:59:59) of the given date
 func getDayBounds(t time.Time) (start, end time.Time) {
 	start = time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
 	end = time.Date(t.Year(), t.Month(), t.Day(), 23, 59, 59, 0, t.Location())
 	return
 }
 
-// getYearBounds returns Jan 1 and Dec 31 of the year containing the given date
 func getYearBounds(t time.Time) (start, end time.Time) {
 	start = time.Date(t.Year(), 1, 1, 0, 0, 0, 0, t.Location())
 	end = time.Date(t.Year(), 12, 31, 23, 59, 59, 0, t.Location())
 	return
 }
 
-// splitIntoPeriods splits a date range into periods based on the breakdown timeframe
 func splitIntoPeriods(start, end time.Time, breakdown model.GoalTimeframe) []struct{ start, end time.Time } {
 	var periods []struct{ start, end time.Time }
 
@@ -191,7 +186,6 @@ func newReportCmd() *cobra.Command {
 				return logicErr("project name is required")
 			}
 
-			// Determine breakdown
 			var breakdown model.GoalTimeframe
 			if breakdownFlag != "" {
 				var err error

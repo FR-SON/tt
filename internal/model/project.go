@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-// GoalTimeframe represents the time period for a project goal.
 type GoalTimeframe string
 
 const (
@@ -15,7 +14,6 @@ const (
 	GoalYearly  GoalTimeframe = "yearly"
 )
 
-// ParseGoalTimeframe validates and returns a GoalTimeframe from a string.
 func ParseGoalTimeframe(s string) (GoalTimeframe, error) {
 	switch s {
 	case "daily":
@@ -31,7 +29,6 @@ func ParseGoalTimeframe(s string) (GoalTimeframe, error) {
 	}
 }
 
-// Label returns the human-readable display label.
 func (g GoalTimeframe) Label() string {
 	switch g {
 	case GoalDaily:
@@ -47,12 +44,10 @@ func (g GoalTimeframe) Label() string {
 	}
 }
 
-// ValidGoalTimeframes returns all valid timeframe values.
 func ValidGoalTimeframes() []GoalTimeframe {
 	return []GoalTimeframe{GoalDaily, GoalWeekly, GoalMonthly, GoalYearly}
 }
 
-// Project represents a time-tracking project with an optional goal.
 type Project struct {
 	ID            int64
 	Name          string

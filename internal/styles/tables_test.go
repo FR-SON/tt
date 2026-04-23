@@ -21,10 +21,10 @@ func TestNewHighlightTable(t *testing.T) {
 }
 
 func TestStyleHeaderRow(t *testing.T) {
-	style := StyleHeaderRow(0, 0)
+	style := styleHeaderRow(0, 0)
 	rendered := style.Render("Header")
 	if rendered == "" {
-		t.Error("StyleHeaderRow failed to render text")
+		t.Error("styleHeaderRow failed to render text")
 	}
 }
 

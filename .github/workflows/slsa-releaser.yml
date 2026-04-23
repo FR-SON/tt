@@ -63,3 +63,16 @@ jobs:
       evaluated-envs: "COMMIT_DATE:${{ needs.args.outputs.commit-date }}, COMMIT:${{ needs.args.outputs.commit }}, VERSION:${{ needs.args.outputs.version }}, TREE_STATE:${{ needs.args.outputs.tree-state }}"
       upload-assets: true
       private-repository: true
+
+  notify-tap:
+    runs-on: ubuntu-latest
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Notify Homebrew tap
+        uses: peter-evans/repository-dispatch@v4
+        with:
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          repository: FR-SON/homebrew-tt
+          event-type: formula-update
+          client-payload: '{"tag": "${{ github.ref_name }}"}'

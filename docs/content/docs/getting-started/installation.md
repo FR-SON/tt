@@ -20,7 +20,7 @@ Pick the binary for your platform:
 | Windows (x86_64) | `tt-windows-amd64.exe` |
 | Windows (ARM64) | `tt-windows-arm64.exe` |
 
-Then, add it to your `PATH`. For example, on Unix-like systems you can move it to `/usr/local/bin`:
+Then, rename the binary to `tt` and add it to your `PATH`. For example, on Unix-like systems you can move it to `/usr/local/bin`:
 
 Example for macOS Apple Silicon:
 
@@ -57,6 +57,22 @@ slsa-verifier verify-artifact \
 ```
 
 A successful verification proves the binary was built from the tagged source commit by the official CI pipeline.
+
+
+## Package Managers
+`tt` is available via Homebrew on macOS and Linux:
+
+```bash
+brew tap FR-SON/tt
+brew install timetrack
+tt version
+```
+The Homebrew formula already includes SLSA provenance verification. You can still [verify](#verify-the-download-recommended) the downloaded artifact yourself to confirm it came from the official repository. The brew tap will be updated with each relaese. You can update with:
+
+```bash
+brew update
+brew upgrade timetrack
+```
 
 ## Build from Source
 

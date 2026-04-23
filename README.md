@@ -2,6 +2,9 @@
 
 A simple, lightweight command-line time tracker. Track time spent on projects, generate reports, and manage your work hours directly from your terminal.
 
+<img width="1400" height="1100" alt="tt-demo" src="https://github.com/user-attachments/assets/6988b5f8-66e6-4fc3-a9d6-83d05d1f9200" />
+
+
 Full documentation: **https://fr-son.github.io/tt/**
 
 ## Quick Start

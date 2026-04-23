@@ -26,7 +26,7 @@ jobs:
         run: go install golang.org/x/vuln/cmd/govulncheck@latest
 
       - name: Run govulncheck (JSON report)
-        run: govulncheck -format json ./... > govulncheck-report.json || true
+        run: govulncheck -format json ./... | jq -s '.' > govulncheck-report.json || true
 
       - name: Run govulncheck (text summary)
         run: govulncheck ./... > govulncheck-summary.txt 2>&1 || true
@@ -34,7 +34,7 @@ jobs:
       - name: Check for called vulnerabilities
         id: vulncheck
         run: |
-          if jq -e '.finding[]? | select(.trace[0].function != null)' govulncheck-report.json > /dev/null 2>&1; then
+          if jq -e '.[] | .finding[]? | select(.trace[0].function != null)' govulncheck-report.json > /dev/null 2>&1; then
             echo "found=true" >> "$GITHUB_OUTPUT"
             echo "::warning::govulncheck found vulnerabilities in called code — see govulncheck-report.json in release assets"
           else

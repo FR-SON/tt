@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 )
 
-// Path returns the config file path for development builds (next to binary).
 func Path() string {
 	exePath, err := os.Executable()
 	if err != nil {

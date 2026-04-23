@@ -11,9 +11,8 @@ import (
 const (
 	MinColumnWidth       = 50
 	DefaultTerminalWidth = 80
-	// DividerSpacing is the space on each side of the divider
-	DividerSpacing = 2
-	DividerChar    = "│"
+	DividerSpacing       = 2
+	DividerChar          = "│"
 )
 
 func GetTerminalWidth() int {
@@ -54,7 +53,6 @@ func CalculateColumnCount(termWidth, contentWidth, columnFlag int) int {
 	return columns
 }
 
-// MeasureContent returns the display width of content (without ANSI codes)
 func MeasureContent(content string) int {
 	if content == "" {
 		return 0
@@ -73,17 +71,15 @@ func MeasureContent(content string) int {
 	return maxWidth
 }
 
-// CountLines returns the number of lines in the content
-func CountLines(content string) int {
+func countLines(content string) int {
 	if content == "" {
 		return 0
 	}
 	return strings.Count(content, "\n") + 1
 }
 
-// StripLeftMargin removes the left margin from rendered content
-// This is used when combining columns to avoid double-margin
-func StripLeftMargin(content string) string {
+// Strips margin so columns don't get double-margin when combined.
+func stripLeftMargin(content string) string {
 	if content == "" {
 		return ""
 	}
@@ -103,7 +99,7 @@ func StripLeftMargin(content string) string {
 	return strings.Join(result, "\n")
 }
 
-func CreateVerticalDivider(height int) string {
+func createVerticalDivider(height int) string {
 	if height <= 2 {
 		return ""
 	}
@@ -130,8 +126,8 @@ func CreateVerticalDivider(height int) string {
 	return strings.Join(lines, "\n")
 }
 
-func PadToHeight(content string, targetHeight int) string {
-	currentHeight := CountLines(content)
+func padToHeight(content string, targetHeight int) string {
+	currentHeight := countLines(content)
 
 	if currentHeight >= targetHeight {
 		return content
@@ -143,8 +139,6 @@ func PadToHeight(content string, targetHeight int) string {
 	return content + paddingLines
 }
 
-// RenderColumns renders multiple columns side-by-side with dividers
-// If only one column, returns it without dividers
 func RenderColumns(columns []string) string {
 	if len(columns) == 0 {
 		return ""
@@ -159,13 +153,13 @@ func RenderColumns(columns []string) string {
 	// We'll add it back only to the leftmost column
 	strippedColumns := make([]string, len(columns))
 	for i, col := range columns {
-		strippedColumns[i] = StripLeftMargin(col)
+		strippedColumns[i] = stripLeftMargin(col)
 	}
 
 	// Find maximum height across all columns
 	maxHeight := 0
 	for _, col := range strippedColumns {
-		height := CountLines(col)
+		height := countLines(col)
 		if height > maxHeight {
 			maxHeight = height
 		}
@@ -174,11 +168,11 @@ func RenderColumns(columns []string) string {
 	// Pad all columns to same height
 	paddedColumns := make([]string, len(strippedColumns))
 	for i, col := range strippedColumns {
-		paddedColumns[i] = PadToHeight(col, maxHeight)
+		paddedColumns[i] = padToHeight(col, maxHeight)
 	}
 
 	// Create dividers with proper height
-	divider := CreateVerticalDivider(maxHeight)
+	divider := createVerticalDivider(maxHeight)
 	dividerWithSpacing := lipgloss.NewStyle().
 		PaddingLeft(DividerSpacing).
 		PaddingRight(DividerSpacing).
